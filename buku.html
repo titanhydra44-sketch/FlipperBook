@@ -310,6 +310,16 @@ body{margin:0;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(
 .bk-laser{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
 @media (prefers-reduced-motion:reduce){.bk-book{transition:none}}
 
+
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft,#efe9f7);color:var(--fg);align-self:flex-start}
+.chip.ok{background:#d9efe4;color:#1f5a41}.chip.wait{background:#fbefd5;color:#6b4a0f}.chip.no{background:#f6dde3;color:#7a2a40}
+:root[data-theme="dark"] .chip.ok{background:#1f3d31;color:#bfe8d3}:root[data-theme="dark"] .chip.wait{background:#40331a;color:#f2dca8}:root[data-theme="dark"] .chip.no{background:#4a2330;color:#f3c4d0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.ok{background:#1f3d31;color:#bfe8d3}:root:not([data-theme="light"]) .chip.wait{background:#40331a;color:#f2dca8}:root:not([data-theme="light"]) .chip.no{background:#4a2330;color:#f3c4d0}}
+.mask{position:fixed;inset:0;z-index:60;background:rgba(20,14,30,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlgc{background:var(--card,#fff);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:22px;max-width:480px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dlgc h2{margin:0;font-size:20px}.dlgc label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.dlgc input,.dlgc textarea,.dlgc select{font:inherit;font-weight:400;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.dlgc .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1914,7 +1924,7 @@ function loadRak(){
 function saveRak(){ return encJson(S.rak).then(function(b){ return dput("rak.fbm", b); }); }
 function boot(){
   S.busy = {msg:"Menyambungkan ke Drive Anda…", pct:null}; render();
-  return dlist().then(initKey).then(loadRak).then(function(){ S.screen = "rak"; S.need = false; S.err = ""; }).catch(function(e){ S.err = e.message; if(e.auth) S.need = true; }).then(function(){ S.busy = null; render(); flushState(); });
+  return dlist().then(initKey).then(loadRak).then(function(){ S.screen = "rak"; S.need = false; S.err = ""; }).catch(function(e){ S.err = e.message; if(e.auth) S.need = true; }).then(function(){ return PB.ready; }).then(function(){ return S.screen === "rak" ? pbSync() : null; }).then(function(){ S.busy = null; render(); flushState(); if(PB.openId && S.screen === "rak"){ var ob = S.rak.books.filter(function(x){ return x.id === PB.openId; })[0]; PB.openId = ""; if(ob) openBook(ob); } });
 }
 function start(){
   S.err = ""; S.busy = {msg:"Menunggu izin Google…", pct:null}; render();
@@ -1926,6 +1936,88 @@ function signOut(){
   try { localStorage.removeItem("fb-drv-seen"); } catch(e){}
   S.tok = ""; S.key = null; S.files = {}; S.rak = {v:1, books:[]}; S.screen = "intro"; render(); toast("Terputus. Buku tetap aman di Drive Anda, sambungkan lagi untuk membukanya.");
 }
+
+/* ---------- Jembatan ke portal (katalog pribadi + pengajuan ke umum) ---------- */
+var PB = {url:"", tok:"", nama:"", st:{}, openId:"", note:false};
+(function(){
+  try { PB.url = localStorage.getItem("fb-pb-url") || ""; PB.tok = sessionStorage.getItem("fb-pb-tok") || ""; PB.nama = sessionStorage.getItem("fb-pb-nama") || ""; } catch(e){}
+  var q = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  PB.ticket = q.get("t") || ""; PB.openId = q.get("b") || "";
+  if(q.get("u") && /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/exec$/.test(q.get("u"))){ PB.url = q.get("u"); try { localStorage.setItem("fb-pb-url", PB.url); } catch(e){} }
+  if(location.hash){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
+})();
+function pbCall(action, data){
+  if(!PB.url) return Promise.reject(new Error("Buka halaman ini lewat tombol Upload buku kamu di portal."));
+  var body = Object.assign({action:action, token:PB.tok}, data || {});
+  return fetch(PB.url + "?op=bk", {method:"POST", body:JSON.stringify(body)}).then(function(r){ return r.json(); }).then(function(r){
+    if(!r.ok){ if(/sesi portal habis/.test(r.error || "")){ PB.tok = ""; try { sessionStorage.removeItem("fb-pb-tok"); } catch(e){} } throw new Error(r.error || "Gagal menghubungi portal"); }
+    return r.data; }, function(){ throw new Error("Tidak bisa menghubungi portal. Periksa internet."); });
+}
+function pbInit(){
+  if(PB.ticket){
+    var t = PB.ticket; PB.ticket = "";
+    return pbCall("exchange", {ticket:t, token:""}).then(function(d){ PB.tok = d.token; PB.nama = d.nama || ""; try { sessionStorage.setItem("fb-pb-tok", PB.tok); sessionStorage.setItem("fb-pb-nama", PB.nama); } catch(e){} }, function(e){ toast(e.message); });
+  }
+  return Promise.resolve();
+}
+PB.ready = pbInit();
+function smallCover(u){
+  return new Promise(function(res){
+    if(!u) return res("");
+    var im = new Image(); im.onload = function(){ var w = 150, hh = Math.round(w * im.height / im.width), c = document.createElement("canvas"); c.width = w; c.height = hh; c.getContext("2d").drawImage(im, 0, 0, w, hh); res(c.toDataURL("image/jpeg", .68)); }; im.onerror = function(){ res(""); }; im.src = u; });
+}
+function pbSaveBook(b){ return smallCover(b.cover).then(function(cv){ return pbCall("save", {id:b.id, judul:b.title, halaman:b.pages, rasio:b.ratio, warna:b.color, cover:cv}); }); }
+function pbSync(){
+  if(!PB.tok) return Promise.resolve();
+  return pbCall("list").then(function(l){
+    var have = {}; PB.st = {}; l.forEach(function(x){ have[x.id] = 1; PB.st[x.id] = x.bk; });
+    var todo = S.rak.books.filter(function(b){ return !have[b.id]; }), chain = Promise.resolve();
+    todo.forEach(function(b){ chain = chain.then(function(){ return pbSaveBook(b).then(function(){ PB.st[b.id] = "pribadi"; }); }); });
+    return chain;
+  }).catch(function(e){ toast(e.message); });
+}
+function ask(title, fields, okText, note){
+  return new Promise(function(res){
+    var ins = {}, err = h("p", {class:"dng", hidden:true, style:"margin:0"});
+    var form = h("form", {class:"dlgc", role:"dialog", "aria-modal":"true", "aria-label":title, onsubmit:function(e){ e.preventDefault(); var o = {}; Object.keys(ins).forEach(function(k){ o[k] = ins[k].value.trim(); }); if(!o.judul){ err.textContent = "Judul wajib diisi."; err.hidden = false; return; } m.remove(); res(o); }},
+      h("h2", {text:title}), note ? h("p", {class:"mut", style:"margin:0;font-size:13px", text:note}) : null,
+      fields.map(function(f){ var el = f.area ? h("textarea", {rows:3, maxlength:f.max || 600}) : h("input", {type:"text", maxlength:f.max || 100}); el.value = f.v || ""; ins[f.k] = el; return h("label", null, f.l, el); }), err,
+      h("div", {class:"row"}, h("button", {type:"button", class:"btn alt", text:"Batal", onclick:function(){ m.remove(); res(null); }}), h("button", {type:"submit", class:"btn", text:okText})));
+    var m = h("div", {class:"mask"}, form); document.body.append(m); setTimeout(function(){ var f0 = form.querySelector("input"); if(f0) f0.focus(); }, 30);
+  });
+}
+async function submitPublic(b){
+  if(!PB.tok){ toast("Buka halaman ini lewat tombol Upload buku kamu di portal untuk mengajukan buku."); return; }
+  if(S.busy){ toast("Tunggu proses sebelumnya selesai."); return; }
+  if(b.pages > 400){ toast("Maksimal 400 halaman untuk katalog umum."); return; }
+  var m = await ask("Ajukan ke katalog umum", [{k:"judul", l:"Judul", v:b.title, max:120}, {k:"penulis", l:"Penulis", v:PB.nama || ""}, {k:"kategori", l:"Kategori", v:"Umum", max:40}, {k:"deskripsi", l:"Deskripsi singkat", area:true}], "Ajukan",
+    "Admin akan memeriksa dulu. Jika disetujui, bukumu tampil untuk semua pembaca. Untuk itu salinan halamannya disimpan di penyimpanan portal sebagai gambar yang tidak dienkripsi. Ajukan hanya buku yang kamu berhak membagikannya.");
+  if(!m) return;
+  var f = S.files["b-" + b.id + ".fbe"]; if(!f){ toast("Berkas buku tidak ditemukan di Drive Anda."); return; }
+  var doc = null, bookId = "";
+  try {
+    setBusy("Mengunduh buku…", 0); render();
+    var ct = await dget(f.id, function(p){ setBusy("Mengunduh buku… " + Math.round(p * 100) + "%", p); });
+    doc = await pdfOpen(await dec(ct)); var n = doc.numPages; if(n > 400) throw new Error("Maksimal 400 halaman untuk katalog umum.");
+    setBusy("Menyiapkan pengajuan…", null);
+    var r = await pbCall("submit", {id:b.id, judul:m.judul, penulis:m.penulis, kategori:m.kategori, deskripsi:m.deskripsi, halaman:n, rasio:b.ratio, toc:b.toc || []}); bookId = r.bookId;
+    var next = 0, done = 0, fail = null;
+    async function worker(){
+      while(next < n && !fail){
+        var i = next++;
+        try { var pg = await renderPage(doc, i, "normal"), th = await renderPage(doc, i, "thumb"); await pbCall("page", {bookId:bookId, i:i, page:pg, thumb:th}); done++; setBusy("Mengunggah halaman " + done + " dari " + n + "…", done / n); }
+        catch(e){ fail = e; }
+      }
+    }
+    await Promise.all([worker(), worker()]); if(fail) throw fail;
+    setBusy("Menyelesaikan…", null); await pbCall("done", {bookId:bookId});
+    PB.st[b.id] = "diajukan"; S.busy = null; render(); toast("Terkirim. Menunggu persetujuan admin.");
+  } catch(e){
+    if(bookId) pbCall("withdraw", {id:b.id}).catch(function(){});
+    S.busy = null; render(); toast(e.message || "Pengajuan gagal.");
+  } finally { if(doc) try { doc.destroy(); } catch(x){} }
+}
+function withdraw(b){ pbCall("withdraw", {id:b.id}).then(function(){ PB.st[b.id] = "pribadi"; render(); toast("Pengajuan ditarik."); }, function(e){ toast(e.message); }); }
 
 /* ---------- PDF ---------- */
 function pdfOpen(buf){
@@ -1980,6 +2072,7 @@ async function upload(file){
     var title = file.name.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim() || "Buku";
     S.rak.books.unshift({id:id, title:title, pages:pages, size:file.size, ratio:ratio, color:colorOf(title), cover:cover, toc:toc, at:Date.now()});
     setBusy("Menyimpan ke rak…", null); await saveRak();
+    if(PB.tok) pbSaveBook(S.rak.books[0]).then(function(){ PB.st[id] = "pribadi"; render(); }, function(){});
     S.busy = null; render(); toast("“" + title + "” tersimpan di Drive Anda.");
   } catch(e){
     if(uploaded && !S.rak.books.some(function(b){ return b.id === id; })) ddel("b-" + id + ".fbe").catch(function(){});
@@ -2024,7 +2117,7 @@ async function openBook(b){
 }
 var sure = "";
 function removeBook(b){
-  if(S.busy) return; S.busy = {msg:"Menghapus…", pct:null}; render();
+  if(S.busy) return; if(PB.tok) pbCall("del", {id:b.id}).catch(function(e){ toast(e.message); }); S.busy = {msg:"Menghapus…", pct:null}; render();
   S.rak.books = S.rak.books.filter(function(x){ return x.id !== b.id; });
   saveRak().then(function(){ return Promise.all([ddel("b-" + b.id + ".fbe"), ddel("s-" + b.id + ".fbs")]); }).then(function(){ try { localStorage.removeItem("fb-drv-st-" + b.id); } catch(e){} toast("Buku dihapus dari Drive Anda."); }, function(e){ toast(e.message); dlist().then(loadRak).then(render, function(){}); }).then(function(){ S.busy = null; render(); });
 }
@@ -2062,7 +2155,10 @@ function cardOf(b){
   return h("article", {class:"bk-card"},
     h("button", {type:"button", class:"cov", style:"--c:" + (b.color || "#9d87c4"), "aria-label":"Baca " + b.title, onclick:open}, b.cover ? h("img", {src:b.cover, alt:"", decoding:"async"}) : h("span", {text:(b.title || "?").charAt(0).toUpperCase()})),
     h("b", {text:b.title}), h("small", {text:b.pages + " halaman · " + fmt(b.size)}),
-    h("div", {class:"row"}, h("button", {type:"button", class:"btn sm", text:"Baca", onclick:open}), del));
+    PB.st[b.id] === "terbit" ? h("span", {class:"chip ok", text:"Tampil untuk umum"}) : PB.st[b.id] === "diajukan" ? h("span", {class:"chip wait", text:"Menunggu persetujuan"}) : PB.st[b.id] === "ditolak" ? h("span", {class:"chip no", text:"Pengajuan ditolak"}) : null,
+    h("div", {class:"row"}, h("button", {type:"button", class:"btn sm", text:"Baca", onclick:open}),
+      PB.st[b.id] === "diajukan" ? h("button", {type:"button", class:"btn alt sm", text:"Tarik", onclick:function(){ withdraw(b); }}) : (PB.st[b.id] === "terbit" ? null : h("button", {type:"button", class:"btn alt sm", text:PB.st[b.id] === "ditolak" ? "Ajukan lagi" : "Ajukan ke umum", onclick:function(){ submitPublic(b); }})),
+      del));
 }
 function rakView(){
   var pick = h("input", {type:"file", accept:"application/pdf,.pdf", hidden:true, onchange:function(){ var f = this.files[0]; this.value = ""; upload(f); }});
@@ -2071,6 +2167,7 @@ function rakView(){
     h("div", {class:"head"}, h("div", null, h("h1", {text:"Buku Saya"}), h("p", {class:"mut", style:"margin:4px 0 0", text:books.length ? books.length + " buku di Drive Anda" : "Rak masih kosong"})),
       h("div", {class:"acts"}, pick, h("button", {type:"button", class:"btn", disabled:!!S.busy, text:"Unggah PDF", onclick:function(){ pick.click(); }}), h("button", {type:"button", class:"btn alt", text:"Putuskan", onclick:signOut}))),
     S.need ? h("div", {class:"warn", role:"alert"}, h("span", {text:"Sesi Google habis. Buku yang sedang dibaca tetap aman."}), h("button", {type:"button", class:"btn sm", text:"Sambungkan lagi", onclick:reconnect})) : null,
+    !PB.tok && !PB.note ? h("div", {class:"warn"}, h("span", {text:"Agar bukumu tampil di katalog portal dan bisa diajukan ke umum, buka halaman ini lewat tombol “Upload buku kamu” di portal."}), h("button", {type:"button", class:"btn sm alt", text:"Tutup", onclick:function(){ PB.note = true; render(); }})) : null,
     progressBox(),
     books.length ? h("div", {class:"shelf"}, books.map(cardOf)) :
       h("div", {class:"card empty"}, h("h2", {text:"Belum ada buku"}), h("p", {class:"mut", style:"margin:0;max-width:44ch", text:"Unggah PDF pertama Anda. Berkasnya dienkripsi di browser lalu disimpan di Drive Anda. Anda juga bisa menyeret berkas PDF ke halaman ini."}), h("button", {type:"button", class:"btn", disabled:!!S.busy, text:"Pilih PDF", onclick:function(){ pick.click(); }})));
