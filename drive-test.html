@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji Drive FlipperBook</title>
+<style>
+:root{--bg:#f6f2f8;--card:#fffdfe;--fg:#3b3150;--mut:#6b6183;--line:#e6dcee;--acc:#755c9e;--accfg:#fff;--ok:#2f7d5b;--bad:#a83f55;--log:#f0e9f8}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1927;--card:#282336;--fg:#eee8f6;--mut:#b3a9c8;--line:#413955;--acc:#c6b0ec;--accfg:#241b36;--ok:#8fdcb8;--bad:#ffa9b8;--log:#14111c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;padding:20px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:1.6rem}
+p{margin:0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{border:1px solid var(--acc);background:var(--acc);color:var(--accfg);border-radius:99px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--fg);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+input[type=file]{max-width:100%}
+.item{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+.item b{overflow-wrap:anywhere}
+.item small{color:var(--mut);display:block}
+#log{background:var(--log);border-radius:12px;padding:12px;margin:0;font:12.5px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:none}
+.st{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>Uji Drive FlipperBook</h1>
+  <p>Halaman uji sementara. PDF dienkripsi di browser, lalu disimpan di folder tersembunyi aplikasi di Google Drive Anda. Tidak ada yang dikirim ke server lain. Kunci uji disimpan di browser ini saja.</p>
+
+  <section class="card">
+    <div class="row"><button id="b1" disabled>1. Hubungkan Google Drive</button><span id="st" class="st">Menunggu Google…</span></div>
+    <p>Akan muncul jendela izin Google bernama FlipperBook. Izin yang diminta hanya folder tersembunyi milik aplikasi, bukan seluruh Drive.</p>
+  </section>
+
+  <section class="card">
+    <div class="row"><input type="file" id="f" accept="application/pdf,.pdf"></div>
+    <div class="row"><button id="b2" disabled>2. Enkripsi dan unggah</button><button id="b3" class="alt" disabled>3. Lihat daftar file</button><button id="b4" class="alt" disabled>4. Minta token ulang tanpa popup</button></div>
+    <div id="list"></div>
+    <canvas id="cv" aria-label="Halaman pertama hasil dekripsi"></canvas>
+  </section>
+
+  <section class="card">
+    <b>Catatan hasil uji</b>
+    <pre id="log" aria-live="polite"></pre>
+    <div class="row"><button id="bc" class="alt">Salin catatan</button></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gis&&window.__gis()"></script>
+<script>
+"use strict";
+var CLIENT_ID = "730117105607-2klipa5citak9tnbopojn2ni3oe8ds6k.apps.googleusercontent.com";
+var SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+var API = "https://www.googleapis.com/drive/v3/files", UP = "https://www.googleapis.com/upload/drive/v3/files";
+var tok = "", tokAt = 0, tc = null, MAGIC = [70, 66, 69, 49]; /* "FBE1" */
+var $ = function(id){ return document.getElementById(id); };
+
+function log(m, c){ var l = $("log"), s = document.createElement("span"); if(c) s.className = c; s.textContent = new Date().toLocaleTimeString("id-ID") + "  " + m + "\n"; l.append(s); l.scrollTop = l.scrollHeight; }
+function setState(){ var on = !!tok; $("b2").disabled = !on; $("b3").disabled = !on; $("b4").disabled = !on; $("st").textContent = on ? "Terhubung" : "Belum terhubung"; $("st").className = "st " + (on ? "ok" : ""); }
+function b64(buf){ var u = new Uint8Array(buf), s = "", i; for(i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
+function unb64(s){ var b = atob(s), u = new Uint8Array(b.length), i; for(i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(x){ return ("0" + x.toString(16)).slice(-2); }).join(""); }
+function fmt(n){ n = +n || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
+
+function getKey(){
+  var raw = ""; try { raw = localStorage.getItem("fbtest_key") || ""; } catch(e){}
+  var p = raw ? Promise.resolve(unb64(raw)) : crypto.subtle.generateKey({name:"AES-GCM", length:256}, true, ["encrypt", "decrypt"]).then(function(k){ return crypto.subtle.exportKey("raw", k); }).then(function(ex){ try { localStorage.setItem("fbtest_key", b64(ex)); } catch(e){} return new Uint8Array(ex); });
+  return p.then(function(r){ return crypto.subtle.importKey("raw", r, "AES-GCM", false, ["encrypt", "decrypt"]); });
+}
+function encrypt(plain){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return getKey().then(function(k){ return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, k, plain); }).then(function(ct){
+    var out = new Uint8Array(4 + 12 + ct.byteLength); out.set(MAGIC, 0); out.set(iv, 4); out.set(new Uint8Array(ct), 16); return out;
+  });
+}
+function decrypt(buf){
+  var u = new Uint8Array(buf);
+  if(u.length < 32 || MAGIC.some(function(m, i){ return u[i] !== m; })) return Promise.reject(new Error("Format file bukan FBE1"));
+  return getKey().then(function(k){ return crypto.subtle.decrypt({name:"AES-GCM", iv:u.slice(4, 16)}, k, u.slice(16)); }).catch(function(){ throw new Error("Dekripsi ditolak: kunci tidak cocok atau berkas rusak"); });
+}
+
+function need(){ if(!tok) return Promise.reject(new Error("Belum terhubung ke Drive")); return Promise.resolve(); }
+function api(url, opt){
+  opt = opt || {}; opt.headers = Object.assign({Authorization:"Bearer " + tok}, opt.headers || {});
+  return need().then(function(){ return fetch(url, opt); }).then(function(r){
+    if(r.status === 401){ tok = ""; setState(); throw new Error("Token kedaluwarsa (401). Klik tombol 1 lagi."); }
+    if(!r.ok) return r.text().then(function(t){ throw new Error("HTTP " + r.status + " " + t.slice(0, 200)); });
+    return r;
+  });
+}
+
+function connect(prompt){
+  if(!tc){ log("Skrip Google belum termuat. Periksa koneksi, lalu muat ulang halaman.", "bad"); return; }
+  log("Meminta token" + (prompt === "" ? " tanpa popup (prompt kosong)" : "") + "…");
+  tc.requestAccessToken({prompt: prompt});
+}
+window.__gis = function(){
+  try {
+    tc = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: SCOPE,
+      callback: function(r){
+        if(r.error){ log("Gagal masuk: " + r.error + (r.error_description ? " (" + r.error_description + ")" : ""), "bad"); return; }
+        tok = r.access_token; tokAt = Date.now();
+        var granted = (r.scope || "").indexOf("drive.appdata") >= 0;
+        log("Terhubung. Token berlaku sekitar " + Math.round((+r.expires_in || 0) / 60) + " menit. Izin appdata: " + (granted ? "ya" : "TIDAK ADA"), granted ? "ok" : "bad");
+        setState();
+      },
+      error_callback: function(e){ log("Jendela izin ditutup atau diblokir: " + (e && (e.type || e.message) || "tidak diketahui"), "bad"); }
+    });
+    $("b1").disabled = false; $("st").textContent = "Belum terhubung"; log("Skrip Google termuat. Asal halaman: " + location.origin);
+  } catch(e){ log("Gagal menyiapkan Google: " + e.message, "bad"); }
+};
+
+function upload(){
+  var f = $("f").files[0];
+  if(!f){ log("Pilih berkas PDF dulu.", "bad"); return; }
+  var plain, sha;
+  log("Membaca " + f.name + " (" + fmt(f.size) + ")…");
+  f.arrayBuffer().then(function(b){
+    plain = b;
+    if(new Uint8Array(b.slice(0, 4)).join() !== "37,80,68,70") log("Peringatan: berkas ini tidak diawali %PDF.", "bad");
+    return crypto.subtle.digest("SHA-256", b);
+  }).then(function(h){ sha = hex(h); log("Mengenkripsi dengan AES-256-GCM…"); return encrypt(plain); }).then(function(enc){
+    log("Terenkripsi: " + fmt(enc.length) + ". Awal berkas: " + hex(enc.slice(0, 16)) + " (acak, bukan %PDF)", "ok");
+    var meta = {name:"uji-" + Date.now() + ".fbe", parents:["appDataFolder"], mimeType:"application/octet-stream", appProperties:{orig:f.name.slice(0, 80), sha:sha, size:String(f.size)}};
+    var bd = "fbb" + Math.random().toString(36).slice(2);
+    var body = new Blob(["--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + bd + "\r\nContent-Type: application/octet-stream\r\n\r\n", enc, "\r\n--" + bd + "--"]);
+    log("Mengunggah ke folder tersembunyi aplikasi…");
+    return api(UP + "?uploadType=multipart&fields=id,name,size", {method:"POST", headers:{"Content-Type":"multipart/related; boundary=" + bd}, body:body});
+  }).then(function(r){ return r.json(); }).then(function(j){ log("Tersimpan di Drive. id=" + j.id + " ukuran=" + fmt(j.size), "ok"); return list(); })
+    .catch(function(e){ log("Unggah gagal: " + e.message, "bad"); });
+}
+
+function list(){
+  return api(API + "?spaces=appDataFolder&pageSize=100&orderBy=createdTime desc&fields=" + encodeURIComponent("files(id,name,size,createdTime,appProperties)")).then(function(r){ return r.json(); }).then(function(j){
+    var box = $("list"); box.textContent = "";
+    var fl = j.files || []; log("Isi folder tersembunyi: " + fl.length + " berkas.", "ok");
+    fl.forEach(function(x){
+      var it = document.createElement("div"); it.className = "item";
+      var t = document.createElement("div"), b = document.createElement("b"), s = document.createElement("small");
+      b.textContent = (x.appProperties && x.appProperties.orig) || x.name; s.textContent = fmt(x.size) + " terenkripsi · " + new Date(x.createdTime).toLocaleString("id-ID"); t.append(b, s);
+      var a = document.createElement("div"); a.className = "row";
+      var bo = document.createElement("button"); bo.textContent = "Buka"; bo.onclick = function(){ openFile(x); };
+      var bd = document.createElement("button"); bd.className = "alt"; bd.textContent = "Hapus"; bd.onclick = function(){ del(x); };
+      a.append(bo, bd); it.append(t, a); box.append(it);
+    });
+  }).catch(function(e){ log("Gagal membaca daftar: " + e.message, "bad"); });
+}
+
+function openFile(x){
+  log("Mengunduh " + x.id + "…");
+  api(API + "/" + x.id + "?alt=media").then(function(r){ return r.arrayBuffer(); }).then(function(buf){
+    log("Terunduh " + fmt(buf.byteLength) + ". Mendekripsi…"); return decrypt(buf);
+  }).then(function(plain){
+    return crypto.subtle.digest("SHA-256", plain).then(function(h){
+      var same = x.appProperties && x.appProperties.sha === hex(h);
+      log("Dekripsi berhasil (" + fmt(plain.byteLength) + "). Isi " + (same ? "sama persis dengan berkas asli (SHA-256 cocok)." : "TIDAK cocok dengan catatan asli."), same ? "ok" : "bad");
+      return plain;
+    });
+  }).then(function(plain){
+    if(!window.pdfjsLib){ log("pdf.js tidak termuat, tampilan halaman dilewati.", "bad"); return; }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    return pdfjsLib.getDocument({data:new Uint8Array(plain)}).promise.then(function(d){ return d.getPage(1).then(function(pg){
+      var vp = pg.getViewport({scale:1.2}), c = $("cv"); c.width = vp.width; c.height = vp.height; c.style.display = "block";
+      return pg.render({canvasContext:c.getContext("2d"), viewport:vp}).promise.then(function(){ log("Halaman 1 tampil dari " + d.numPages + " halaman.", "ok"); });
+    }); });
+  }).catch(function(e){ log("Gagal membuka: " + e.message, "bad"); });
+}
+
+function del(x){
+  api(API + "/" + x.id, {method:"DELETE"}).then(function(){ log("Dihapus: " + x.id, "ok"); return list(); }).catch(function(e){ log("Gagal hapus: " + e.message, "bad"); });
+}
+
+$("b1").onclick = function(){ connect(""); };
+$("b2").onclick = upload;
+$("b3").onclick = list;
+$("b4").onclick = function(){ var t0 = Date.now(); log("Uji: tanpa popup. Jika jendela muncul, catat itu."); connect(""); setTimeout(function(){ log("Selisih waktu sejak permintaan: " + (Date.now() - t0) + " ms"); }, 1500); };
+$("bc").onclick = function(){ var t = $("log").textContent; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ log("Catatan disalin.", "ok"); }, function(){ var r = document.createRange(); r.selectNodeContents($("log")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); log("Catatan terpilih, salin manual."); }); };
+setState();
+if(window.google && google.accounts && !tc) window.__gis();
+log("Halaman uji siap. Asal halaman: " + location.origin);
+</script>
+</body>
+</html>
