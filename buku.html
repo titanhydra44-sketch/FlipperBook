@@ -2145,7 +2145,7 @@ function introView(){
       h("li", null, h("b", {text:"Hanya terbaca lewat FlipperBook. "}), "Di Drive biasa, berkasnya tidak terlihat.")),
     S.err ? h("p", {class:"dng", role:"alert", text:S.err}) : null,
     S.busy ? progressBox() : h("button", {type:"button", class:"btn", onclick:start}, seen ? "Lanjutkan dengan Google" : "Hubungkan Google Drive"),
-    h("p", {class:"fine", text:"Izin yang diminta hanya untuk folder tersembunyi milik aplikasi. FlipperBook tidak bisa melihat berkas Drive Anda yang lain."}));
+    h("p", {class:"fine"}, "Izin yang diminta hanya untuk folder tersembunyi milik aplikasi. FlipperBook tidak bisa melihat berkas Drive Anda yang lain.", " ", h("a", {href:"privasi.html", target:"_blank", rel:"noopener", text:"Kebijakan Privasi"}), " · ", h("a", {href:"syarat.html", target:"_blank", rel:"noopener", text:"Syarat & Ketentuan"})));
 }
 function cardOf(b){
   var open = function(){ openBook(b); };
