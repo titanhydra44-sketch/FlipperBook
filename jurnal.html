@@ -85,7 +85,14 @@ body{margin:0;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(
 .sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;touch-action:none;cursor:crosshair}
 .sheet.tx canvas{cursor:text}.sheet.er canvas{cursor:cell}.sheet.sl canvas{cursor:default}
 .tedit{position:absolute;margin:0;padding:0;border:1px dashed var(--acc);background:rgba(255,255,255,.65);outline:none;resize:none;overflow:hidden;box-sizing:border-box;min-height:1.4em;color:#1f1a2e}
-.tools{position:sticky;bottom:0;z-index:25;margin-top:auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:flex;gap:6px 12px;overflow-x:auto;align-items:center;scrollbar-width:thin;flex:none}
+.tools{margin:0;padding:0;display:flex;gap:6px 12px;overflow-x:auto;align-items:center;scrollbar-width:thin;flex:none}
+.edh{position:sticky;top:0;z-index:25;background:var(--card);border-bottom:1px solid var(--line);padding:8px 14px 8px;gap:8px}
+.edh .r1{gap:6px}.edh .ttl{font-size:1.3rem;padding:4px 8px}
+.more{position:relative;flex:none}.more>summary{list-style:none;cursor:pointer;font-size:20px;line-height:1}.more>summary::-webkit-details-marker{display:none}
+.mpop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px rgba(40,24,70,.22);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:210px}
+.mpop .btn{justify-content:center}.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+.ib.fbtn{display:grid}
+@media (min-width:861px){.tools{flex-wrap:wrap;overflow:visible}.jr.focus{grid-template-columns:minmax(0,1fr)}.jr.focus .pnb,.jr.focus .ppg{display:none}.appfx.focus>.top{display:none}.jr.focus .sheet{max-width:980px}}
 .tg{display:flex;gap:6px;align-items:center;flex:none}
 .tg+.tg{padding-left:12px;border-left:1px solid var(--line)}
 .tb{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:7px 11px;font-weight:600;font-size:13px;flex:none}
@@ -100,8 +107,8 @@ body{margin:0;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(
   .pane{display:none;border-right:0}
   .jr[data-pane="nb"] .pnb,.jr[data-pane="pg"] .ppg{display:block}
   .jr[data-pane="ed"] .ped{display:flex}
-  .ib.back{display:grid}.back{display:none}
-  .stage{padding:6px 12px 12px}.edh{padding:8px 12px 0}.ttl{font-size:1.4rem}
+  .ib.back{display:grid}.back{display:none}.ib.fbtn{display:none}
+  .stage{padding:6px 12px 12px}.edh{padding:8px 12px}.edh .ttl{font-size:1.15rem}.st{display:none}
 }
 .mask{position:fixed;inset:0;z-index:60;background:rgba(20,14,30,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlgc{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:22px;max-width:480px;width:100%;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -198,6 +205,8 @@ function getJson(name){ var f = S.files[name]; if(!f) return Promise.resolve(nul
 
 /* ---------- Pengaturan alat & keadaan ---------- */
 var T = {tool:"pena", ci:0, sz:1, font:"tangan"};
+T.palm = true; T.pen = false;
+try { N.focus = localStorage.getItem("jr-focus") === "1"; T.palm = localStorage.getItem("jr-palm") !== "0"; T.pen = localStorage.getItem("jr-pen") === "1"; } catch(e){}
 var N = {pane:"nb", q:""};
 var IMGC = {};
 function el(id){ return document.getElementById(id); }
@@ -457,9 +466,16 @@ function toggleCheck(t, para){
   t.v = ls.join("\n"); changed(); redraw();
 }
 function onDown(e){
+  if(e.pointerType === "pen" && !T.pen){ T.pen = true; try { localStorage.setItem("jr-pen", "1"); } catch(x){} }
+  if(e.pointerType === "touch" && T.palm){
+    var big = Math.max(e.width || 0, e.height || 0) > 40;
+    if(T.pen || big || E.down){
+      if(!big && !E.down && !E.te){ E.scr = {id:e.pointerId, y:e.clientY, top:el("pEd").scrollTop}; try { E.cv.setPointerCapture(e.pointerId); } catch(x){} }
+      return;
+    }
+  }
+  if(E.down && e.pointerId !== E.pid) return;
   if(E.te) commitText();
-  if(e.pointerType === "pen") E.pen = true;
-  if(e.pointerType === "touch" && E.pen) return;
   if(e.button > 0) return;
   e.preventDefault(); var p = pt(e);
   if(T.tool === "teks"){ var cb = checkHit(p); if(cb){ toggleCheck(cb.t, cb.para); return; } textAt(p[0], p[1]); return; }
@@ -481,6 +497,7 @@ function selDown(p){
   E.down = true; redraw(); syncTools();
 }
 function onMove(e){
+  if(E.scr && e.pointerId === E.scr.id){ el("pEd").scrollTop = E.scr.top - (e.clientY - E.scr.y); return; }
   if(!E.down || e.pointerId !== E.pid) return;
   if(E.drag){
     var p = pt(e), d = E.drag, dx = p[0] - d.p0[0], dy = p[1] - d.p0[1];
@@ -503,6 +520,7 @@ function onMove(e){
   if(E.cur && E.cur.h && !E.raf) E.raf = requestAnimationFrame(function(){ E.raf = 0; if(E.cur) redraw(E.cur); });
 }
 function onUp(e){
+  if(E.scr && e && e.pointerId === E.scr.id){ E.scr = null; return; }
   if(!E.down || (e && e.pointerId !== E.pid)) return;
   E.down = false;
   if(E.drag){
@@ -624,8 +642,16 @@ function syncTools(){
   var u = el("bu"), r = el("br"); if(u) u.disabled = !E.undo.length; if(r) r.disabled = !E.redo.length;
   var f = el("fmtg"); if(f) f.hidden = !(T.tool === "teks" || T.tool === "pilih");
   var d = el("bdel"); if(d) d.hidden = !selEl();
+  var pm = el("bpalm"); if(pm) pm.setAttribute("aria-pressed", String(T.palm));
   if(E.sheet) E.sheet.className = "sheet" + (T.tool === "teks" ? " tx" : T.tool === "hapus" ? " er" : T.tool === "pilih" ? " sl" : "");
 }
+function applyFocus(){
+  [el("app"), document.querySelector(".jr")].forEach(function(x){ if(x) x.classList.toggle("focus", !!N.focus); });
+  var b = el("bfocus"); if(b){ b.textContent = N.focus ? "»" : "«"; var l = N.focus ? "Tampilkan panel" : "Sembunyikan panel (layar penuh)"; b.setAttribute("aria-label", l); b.title = l; b.setAttribute("aria-pressed", String(!!N.focus)); }
+}
+function toggleFocus(){ commitText(); N.focus = !N.focus; try { localStorage.setItem("jr-focus", N.focus ? "1" : "0"); } catch(e){} applyFocus(); setTimeout(fit, 30); }
+function togglePalm(){ T.palm = !T.palm; try { localStorage.setItem("jr-palm", T.palm ? "1" : "0"); } catch(e){} syncTools(); toast(T.palm ? "Anti telapak aktif: jari menggulir, pena menulis." : "Anti telapak mati: jari ikut menulis."); }
+document.addEventListener("pointerdown", function(e){ [].forEach.call(document.querySelectorAll("details.more[open]"), function(d){ if(!d.contains(e.target)) d.removeAttribute("open"); }); }, true);
 function setTool(t){ commitText(); T.tool = t; if(t !== "teks") E.sel = null; redraw(); syncTools(); }
 /* ---------- Buku, panel, dan layar ---------- */
 function ask(b){
@@ -761,17 +787,19 @@ function fillEd(){
       fb("H1", "Judul besar", function(){ fmtLine("# "); }), fb("H2", "Judul sedang", function(){ fmtLine("## "); }), fb("•", "Daftar poin", function(){ fmtLine("• "); }), fb("☐", "Daftar centang", function(){ fmtLine("☐ "); }), fb("1.", "Daftar bernomor", function(){ fmtLine("1. "); }),
       h("select", {"aria-label":"Jenis huruf", onchange:function(){ T.font = this.value; applyProp("f", this.value); }}, [["tangan", "Tulisan tangan"], ["sans", "Sans"], ["serif", "Serif"]].map(function(o){ return h("option", {value:o[0], text:o[1], selected:o[0] === T.font}); })),
       h("button", {type:"button", class:"tb dng", id:"bdel", text:"Hapus pilihan", hidden:true, onclick:deleteSel})),
-    h("div", {class:"tg"}, h("button", {type:"button", class:"tb", id:"bu", text:"↶", "aria-label":"Urungkan", onclick:undo}), h("button", {type:"button", class:"tb", id:"br", text:"↷", "aria-label":"Ulangi", onclick:redo})));
+    h("div", {class:"tg"}, h("button", {type:"button", class:"tb", id:"bu", text:"↶", "aria-label":"Urungkan", onclick:undo}), h("button", {type:"button", class:"tb", id:"br", text:"↷", "aria-label":"Ulangi", onclick:redo}), h("button", {type:"button", class:"tb", id:"bpalm", "aria-pressed":String(T.palm), title:"Saat pena terdeteksi atau sentuhan besar (telapak), jari hanya menggulir halaman", text:"✋ Anti telapak", onclick:togglePalm})));
   tools.addEventListener("pointerdown", function(e){ if(E.te && e.target.closest("button")) e.preventDefault(); });
   var ttl = h("input", {class:"ttl", value:pg.j, maxlength:"80", placeholder:"Judul halaman", "aria-label":"Judul halaman", oninput:function(){ pg.j = this.value; changed(); }});
-  p.append(
-    h("div", {class:"edh"},
-      h("div", {class:"r1"}, h("button", {class:"ib back", type:"button", "aria-label":"Kembali ke daftar halaman", onclick:function(){ commitText(); N.pane = "pg"; setPane(); }, text:"‹"}), ttl),
-      h("div", {class:"r2"}, h("span", {class:"st", id:"st", role:"status", text:E.st}),
-        h("button", {type:"button", class:"btn alt sm", text:pg.n ? "Lepas sematan" : "Sematkan", onclick:togglePin}), h("button", {type:"button", class:"btn alt sm", text:"Duplikat", onclick:dupPage}), delBtn,
-        "Kertas", sel(PAPERS, b.kertas, function(v){ b.kertas = v; changed(); redraw(); }, "Jenis kertas"), sel([["putih", "Putih"], ["krem", "Krem"]], b.tint, function(v){ b.tint = v; changed(); redraw(); }, "Warna kertas"))),
-    h("div", {class:"stage"}, sheet), tools);
-  setTimeout(function(){ fit(); syncTools(); }, 0);
+  var pinB = h("button", {type:"button", class:"btn alt sm", text:pg.n ? "Lepas sematan" : "Sematkan", onclick:togglePin});
+  var more = h("details", {class:"more"}, h("summary", {class:"ib", "aria-label":"Aksi halaman", title:"Aksi halaman", text:"⋯"}),
+    h("div", {class:"mpop"}, pinB, h("button", {type:"button", class:"btn alt sm", text:"Duplikat", onclick:dupPage}), delBtn,
+      h("label", {class:"mrow"}, "Kertas", sel(PAPERS, b.kertas, function(v){ b.kertas = v; changed(); redraw(); }, "Jenis kertas")),
+      h("label", {class:"mrow"}, "Warna", sel([["putih", "Putih"], ["krem", "Krem"]], b.tint, function(v){ b.tint = v; changed(); redraw(); }, "Warna kertas"))));
+  var fbtn = h("button", {type:"button", class:"ib fbtn", id:"bfocus", text:"«", onclick:toggleFocus});
+  put(p, h("div", {class:"edh"},
+    h("div", {class:"r1"}, h("button", {class:"ib back", type:"button", "aria-label":"Kembali ke daftar halaman", onclick:function(){ commitText(); N.pane = "pg"; setPane(); }, text:"‹"}), fbtn, ttl, h("span", {class:"st", id:"st", role:"status", text:E.st}), more),
+    tools), h("div", {class:"stage"}, sheet));
+  applyFocus(); setTimeout(function(){ fit(); syncTools(); }, 0);
 }
 function render(){
   var app = document.getElementById("app");
