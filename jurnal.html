@@ -115,6 +115,13 @@ body{margin:0;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(
 .dlgc h2{margin:0;font-size:20px}.dlgc label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
 .dlgc input,.dlgc textarea,.dlgc select{font:inherit;font-weight:400;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .dlgc .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dlgc .sws{display:flex;gap:8px;flex-wrap:wrap}
+.nbli{position:relative;list-style:none}.nbli .nbi{padding-right:34px;width:100%}
+.grip{position:absolute;right:8px;top:50%;translate:0 -50%;width:24px;height:36px;display:grid;place-items:center;color:var(--mut);opacity:.4;cursor:grab;touch-action:none;border-radius:8px;transition:opacity .15s,background .15s}
+.nbli:hover .grip,.pgi:hover .grip,.grip:hover,.grip:focus-visible{opacity:.95;background:var(--soft)}
+@media (hover:none){.grip{opacity:.65}}
+.pgi{position:relative;padding-right:36px}
+.drag{z-index:5;opacity:.97;box-shadow:0 14px 30px rgba(60,40,100,.3)!important;background:var(--card)!important;cursor:grabbing;transition:none!important;scale:1.02}
+.shift{transition:transform .16s ease!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>
@@ -449,6 +456,7 @@ function newPage(){ return {id:rid(), j:"", n:0, u:Date.now(), k:[], t:[], im:[]
 function normDoc(d, b){
   if(!d || !d.pages || !d.pages.length) d = {v:2, pages:[newPage()]};
   d.v = 2; d.pages.forEach(function(p){ p.k = p.k || []; p.t = p.t || []; p.im = p.im || []; p.j = p.j || ""; p.n = p.n ? 1 : 0; p.u = p.u || (b && b.diubah) || Date.now(); p.t.forEach(function(t){ t.b = t.b ? 1 : 0; t.i = t.i ? 1 : 0; }); });
+  if(!d.ord){ d.pages = d.pages.map(function(p, i){ return {p:p, i:i}; }).sort(function(a, b){ return ((b.p.u || 0) - (a.p.u || 0)) || (a.i - b.i); }).map(function(x){ return x.p; }); d.ord = 1; }
   return d;
 }
 function loadDoc(b){ return getJson("j-" + b.id + ".json").then(function(d){ return normDoc(d, b); }); }
@@ -483,8 +491,8 @@ function redo(){ commitText(); if(!E.redo.length) return; E.undo.push(snapshot()
 function setStatus(m){ E.st = m; var e = el("st"); if(e) e.textContent = m; }
 function snip(pg){ return pg.t.map(function(t){ return String(t.v || "").replace(/^(#{1,2} |• |☐ |☑ |\d+\. )/gm, ""); }).join(" ").replace(/\s+/g, " ").trim().slice(0, 300); }
 function meta(pg){ return {id:pg.id, j:pg.j || "", r:snip(pg), u:pg.u || 0, n:pg.n ? 1 : 0}; }
-function changed(){
-  var pg = curPage(); pg.u = Date.now(); E.b.p = E.doc.pages.map(meta);
+function changed(keepU){
+  var pg = curPage(); if(!keepU) pg.u = Date.now(); E.b.p = E.doc.pages.map(meta);
   E.dirty = true; setStatus("Belum tersimpan…");
   try { localStorage.setItem("jr-draft-" + E.b.id, JSON.stringify({t:Date.now(), doc:E.doc})); } catch(e){}
   clearTimeout(E.sT); E.sT = setTimeout(saveNow, 1500); fillPgList();
@@ -743,10 +751,52 @@ document.addEventListener("paste", function(e){
   if(field) return;
   var txt = cd.getData("text/plain"); if(txt && txt.trim()){ e.preventDefault(); pasteText(txt); }
 });
+/* ===== urutan: seret gagang, atau Alt + panah atas/bawah ===== */
+var GRIP = '<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="4" r="1.5"/><circle cx="8.5" cy="4" r="1.5"/><circle cx="3.5" cy="9" r="1.5"/><circle cx="8.5" cy="9" r="1.5"/><circle cx="3.5" cy="14" r="1.5"/><circle cx="8.5" cy="14" r="1.5"/></svg>';
+function grip(label){ var g = h("span", {class:"grip", role:"img", "aria-label":label, title:"Seret untuk mengatur urutan (atau Alt + panah)"}); g.innerHTML = GRIP; return g; }
+function sortable(box, sel, onMove){
+  box.addEventListener("pointerdown", function(e){
+    var g = e.target.closest(".grip"); if(!g || e.button > 0 || !box.contains(g)) return;
+    var it = g.closest(sel); if(!it) return; e.preventDefault(); e.stopPropagation();
+    var grp = it.dataset.grp || "", sibs = [].filter.call(box.querySelectorAll(sel), function(x){ return (x.dataset.grp || "") === grp; });
+    var from = sibs.indexOf(it); if(from < 0 || sibs.length < 2) return;
+    var rects = sibs.map(function(x){ return x.getBoundingClientRect(); }), y0 = e.clientY, to = from, step = rects[from].height + (sibs.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 0);
+    it.classList.add("drag"); try { g.setPointerCapture(e.pointerId); } catch(x){}
+    var mv = function(ev){
+      var dy = ev.clientY - y0, mid = rects[from].top + rects[from].height / 2 + dy; it.style.transform = "translateY(" + dy + "px)";
+      to = from; sibs.forEach(function(x, j){ if(j !== from && ((j < from && mid < rects[j].top + rects[j].height / 2) || (j > from && mid > rects[j].top + rects[j].height / 2))) to = j < from ? Math.min(to, j) : Math.max(to, j); });
+      sibs.forEach(function(x, j){ if(j === from) return; x.style.transform = (j > from && j <= to) ? "translateY(" + (-step) + "px)" : (j < from && j >= to) ? "translateY(" + step + "px)" : ""; x.classList.add("shift"); });
+    };
+    var up = function(ev){
+      g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", up);
+      sibs.forEach(function(x){ x.style.transform = ""; x.classList.remove("shift", "drag"); });
+      var sw = function(e2){ e2.stopPropagation(); e2.preventDefault(); }; box.addEventListener("click", sw, true); setTimeout(function(){ box.removeEventListener("click", sw, true); }, 60);
+      if(ev.type === "pointerup" && to !== from) onMove(grp, from, to);
+    };
+    g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
+  });
+  box.addEventListener("keydown", function(e){
+    if(!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    var it = e.target.closest(sel); if(!it) return; e.preventDefault();
+    var grp = it.dataset.grp || "", sibs = [].filter.call(box.querySelectorAll(sel), function(x){ return (x.dataset.grp || "") === grp; }), i = sibs.indexOf(it), j = i + (e.key === "ArrowUp" ? -1 : 1);
+    if(j < 0 || j >= sibs.length) return; var id = it.dataset.sid; onMove(grp, i, j);
+    setTimeout(function(){ var n = box.querySelector(sel.replace("[data-sid]", '') + '[data-sid="' + id + '"]'), t = n && (n.matches("button") ? n : n.querySelector("button")); if(t) t.focus(); }, 30);
+  });
+}
+function moveBook(grp, from, to){
+  var bs = S.rak.books, b = bs.splice(from, 1)[0]; bs.splice(to, 0, b); fillNb();
+  saveRak().then(function(){ toast("Urutan buku disimpan."); }, function(e){ toast(e.message); });
+}
+function movePage(grp, from, to){
+  if(!E) return; commitText();
+  var cur = curPage(), sp = sortedPages().map(function(x){ return x.p; }), pin = sp.filter(function(p){ return p.n; }), rest = sp.filter(function(p){ return !p.n; }), a = grp === "pin" ? pin : rest;
+  var m = a.splice(from, 1)[0]; a.splice(to, 0, m); E.doc.pages = pin.concat(rest); E.pi = E.doc.pages.indexOf(cur);
+  changed(true);
+}
 /* halaman */
-function sortedPages(){ return E.doc.pages.map(function(p, i){ return {p:p, i:i}; }).sort(function(a, b){ return (b.p.n - a.p.n) || ((b.p.u || 0) - (a.p.u || 0)); }); }
+function sortedPages(){ return E.doc.pages.map(function(p, i){ return {p:p, i:i}; }).sort(function(a, b){ return (b.p.n - a.p.n) || (a.i - b.i); }); }
 function selectPage(i){ commitText(); E.pi = i; E.undo = []; E.redo = []; E.sel = null; N.pane = "ed"; setPane(); fillPgList(); fillEd(); }
-function addPage(){ if(!E) return; commitText(); var pg = newPage(); E.doc.pages.push(pg); E.pi = E.doc.pages.length - 1; E.undo = []; E.redo = []; E.sel = null; changed(); N.pane = "ed"; setPane(); fillPgList(); fillEd(); }
+function addPage(){ if(!E) return; commitText(); var pg = newPage(); E.doc.pages.unshift(pg); E.pi = 0; E.undo = []; E.redo = []; E.sel = null; changed(); N.pane = "ed"; setPane(); fillPgList(); fillEd(); }
 function dupPage(){
   commitText(); var c = JSON.parse(JSON.stringify(curPage())); c.id = rid(); c.j = (c.j ? c.j + " " : "") + "(salinan)"; c.n = 0; c.u = Date.now();
   c.t.forEach(function(t){ t.id = rid(); }); c.im.forEach(function(o){ o.id = rid(); });
@@ -855,20 +905,22 @@ function fillNb(){
     if(sure !== cur.id){ sure = cur.id; del.textContent = "Yakin hapus?"; del.classList.add("dng"); setTimeout(function(){ if(sure === cur.id){ sure = ""; if(del.isConnected){ del.textContent = "Hapus"; del.classList.remove("dng"); } } }, 3000); return; }
     sure = ""; removeBook(cur); }});
   put(p, h("div", {class:"phd"}, h("h2", {text:"Jurnal"}), h("button", {class:"ib", type:"button", "aria-label":"Buku baru", title:"Buku baru", onclick:newBook, text:"+"})),
-    h("ul", {class:"nbl"}, bs.map(function(b){ var on = cur === b; return h("li", null, h("button", {type:"button", class:"nbi" + (on ? " on" : ""), style:"--c2:" + b.warna, "aria-current":on ? "true" : null, onclick:function(){ openNotebook(b); }}, h("i", {class:"sq", style:"--c:" + b.warna}), h("span", {class:"nt"}, h("b", {text:b.judul}), h("small", {text:b.hal + " halaman"})))); })),
+    h("ul", {class:"nbl"}, bs.map(function(b){ var on = cur === b; return h("li", {"data-sid":b.id, class:"nbli"}, h("button", {type:"button", class:"nbi" + (on ? " on" : ""), style:"--c2:" + b.warna, "aria-current":on ? "true" : null, onclick:function(){ openNotebook(b); }}, h("i", {class:"sq", style:"--c:" + b.warna}), h("span", {class:"nt"}, h("b", {text:b.judul}), h("small", {text:b.hal + " halaman"}))), bs.length > 1 ? grip("Atur urutan buku " + b.judul) : null); })),
     bs.length ? null : h("p", {class:"fine", style:"padding:6px 16px", text:"Belum ada buku. Ketuk + untuk membuat yang pertama."}),
     h("div", {class:"pft"}, cur ? [h("button", {type:"button", class:"btn alt sm", text:"Ubah", onclick:function(){ editBook(cur); }}), h("button", {type:"button", class:"btn alt sm", text:"PDF", "aria-label":"Unduh PDF " + cur.judul, onclick:function(){ commitText(); exportPdf(cur, E.doc); }}), del] : null, h("button", {type:"button", class:"btn alt sm", text:"Putuskan", onclick:signOut})));
+  sortable(p.querySelector(".nbl"), "li[data-sid]", moveBook);
 }
 function fillPg(){
   var p = el("pPg"); if(!p) return; p.textContent = "";
   put(p, h("div", {class:"phd"}, h("button", {class:"ib back", type:"button", "aria-label":"Kembali ke daftar buku", onclick:function(){ N.pane = "nb"; setPane(); }, text:"‹"}), h("h2", {text:E ? E.b.judul : "Halaman"}), h("button", {class:"ib", type:"button", "aria-label":"Halaman baru", title:"Halaman baru", disabled:!E, onclick:addPage, text:"+"})),
     h("div", {class:"qw"}, h("input", {type:"search", class:"qs", placeholder:"Cari di semua buku", value:N.q, "aria-label":"Cari halaman", oninput:function(){ N.q = this.value; fillPgList(); }})),
     h("div", {class:"pgl", id:"pgl"}));
+  sortable(el("pgl"), ".pgi[data-sid]", movePage);
   fillPgList();
 }
-function pgItem(title, date, sn, on, nbn, fn){
-  return h("button", {type:"button", class:"pgi" + (on ? " on" : ""), "aria-current":on ? "true" : null, onclick:fn},
-    h("b", {text:title || "Halaman baru"}), h("span", {class:"sn"}, h("em", {text:date}), sn), nbn ? h("span", {class:"nbn", text:nbn}) : null);
+function pgItem(title, date, sn, on, nbn, fn, opt){
+  return h("button", Object.assign({type:"button", class:"pgi" + (on ? " on" : ""), "aria-current":on ? "true" : null, onclick:fn}, opt ? {"data-sid":opt.sid, "data-grp":opt.grp} : {}),
+    h("b", {text:title || "Halaman baru"}), h("span", {class:"sn"}, h("em", {text:date}), sn), nbn ? h("span", {class:"nbn", text:nbn}) : null, opt && opt.grip ? grip("Atur urutan halaman") : null);
 }
 function fillPgList(){
   var box = el("pgl"); if(!box) return; box.textContent = "";
@@ -887,9 +939,9 @@ function fillPgList(){
   }
   if(!E){ box.append(h("p", {class:"fine", style:"padding:8px 10px", text:"Pilih buku di kiri untuk melihat halamannya."})); return; }
   var sp = sortedPages(), pinned = sp.filter(function(x){ return x.p.n; }), rest = sp.filter(function(x){ return !x.p.n; });
-  var add = function(list){ list.forEach(function(x){ box.append(pgItem(x.p.j, tgl(x.p.u), snip(x.p).slice(0, 80), x.i === E.pi, "", function(){ selectPage(x.i); })); }); };
-  if(pinned.length){ box.append(h("div", {class:"pgh", text:"Disematkan"})); add(pinned); box.append(h("div", {class:"pgh", text:"Halaman"})); }
-  add(rest);
+  var add = function(list, grp){ list.forEach(function(x){ box.append(pgItem(x.p.j, tgl(x.p.u), snip(x.p).slice(0, 80), x.i === E.pi, "", function(){ selectPage(x.i); }, {sid:x.p.id, grp:grp, grip:list.length > 1})); }); };
+  if(pinned.length){ box.append(h("div", {class:"pgh", text:"Disematkan"})); add(pinned, "pin"); box.append(h("div", {class:"pgh", text:"Halaman"})); }
+  add(rest, "rest");
 }
 function fillEd(){
   var p = el("pEd"); if(!p) return; p.textContent = "";
