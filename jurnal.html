@@ -3440,7 +3440,7 @@ function dkRead(m){
 }
 
 /* ---------- ekspor: satu berkas HTML mandiri dengan pembaca FlipperBook ---------- */
-function dkPromo(m){ return "Baca \u201C" + m.judul + "\u201D sebagai buku digital. Dibuat di FlipperBook: ubah PDF, Word, dan PowerPoint jadi buku yang bisa dibolak-balik. " + SITE; }
+function dkPromo(m){ return "Baca \u201C" + m.judul + "\u201D" + (m.penulis ? " oleh " + m.penulis : ""); }
 function dkExportHtml(m, d){
   var esc = function(s){ return String(s || "").replace(/[&<>"]/g, function(c){ return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]; }); };
   var css = [].map.call(document.querySelectorAll("style"), function(s){ return s.textContent; }).join("\n");
@@ -3454,7 +3454,7 @@ function dkExportHtml(m, d){
     + '<meta name="description" content="' + esc(m.desk || dkPromo(m)) + '"><meta name="generator" content="FlipperBook Jurnal"><link rel="icon" href="' + SITE + 'favicon.png">'
     + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">'
     + '<style>' + css + '\nbody{margin:0}.reader{position:fixed;inset:0}' + extra + '</style></head><body><div id="rd" class="reader"></div>'
-    + '<a class="fbb" href="' + SITE + '" target="_blank" rel="noopener"><img src="' + SITE + 'favicon.png" alt=""><span>Dibuat di <b>FlipperBook</b> \u00B7 <u>Buat bukumu sendiri</u></span></a>'
+    + '<a class="fbb" href="' + SITE + '" target="_blank" rel="noopener"><img src="' + SITE + 'favicon.png" alt=""><span>Dibuat di <b>FlipperBook</b></span></a>'
     + '<script id="fbd" type="application/json">' + data + '</scr' + 'ipt><script>' + boot.replace(/<\/script/gi, "<\\/script") + '</scr' + 'ipt></body></html>';
 }
 function dkFileName(m, ext){ return (m.judul || "Buku").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "Buku"; }
@@ -3513,7 +3513,7 @@ function dkMenu(m){
   var head = h("div", {class:"dmeta"}, h("span", {class:"dmc"}, m.cv ? h("img", {src:m.cv, alt:""}) : null), h("span", {class:"dmt"}, dkTag(m.tipe), h("small", {text:m.hal + " halaman · " + dkSize(m.ukuran || 0) + " · " + tgl(m.diubah)})));
   M = dkModal(m.judul, null, [head,
     grp("Baca", "buka", [dkAct("buka", "Buka buku", "Baca dengan efek halaman", run(function(){ dkRead(m); }), "pri")]),
-    grp("Bagikan", "bagi", [dkAct("bagi", "Bagikan buku", "Link langsung atau berkas mandiri", run(function(){ dkShare(m); }), "pri"), dkAct("salin", "Salin teks promosi", "Siap tempel di chat atau media sosial", run(function(){ dkCopy(dkPromo(m), "Teks promosi tersalin."); }))]),
+    grp("Bagikan", "bagi", [dkAct("bagi", "Bagikan buku", "Link langsung atau berkas mandiri", run(function(){ dkShare(m); }), "pri"), dkAct("salin", "Salin pesan", "Judul buku, siap tempel di chat", run(function(){ dkCopy(dkPromo(m), "Pesan tersalin."); }))]),
     grp("Atur", "atur", [dkAct("atur", "Judul dan keterangan", "Nama, penulis, deskripsi, warna", run(function(){ dkAtur(m); }))]),
     grp("Edit", "edit", [dkAct("edit", "Kelola halaman", "Hapus atau ubah urutan halaman", run(function(){ dkPages(m); }))]),
     grp("Simpan", "simpan", [dkAct("unduh", "Unduh berkas buku", "Satu berkas .html, bisa dibuka offline", run(function(){ dkExport(m); })), dkAct("pdf", "Unduh PDF", "Semua halaman jadi PDF", run(function(){ dkPdf(m); })), dkAct("txt", "Unduh teks", "Teks per halaman (.txt)", run(function(){ dkTextFile(m); }))]),
@@ -3558,7 +3558,7 @@ function dkLinkOff(m){
 }
 function dkShare(m){
   var canNative = !!(navigator.canShare && typeof File === "function" && navigator.canShare({files:[new File(["x"], "x.html", {type:"text/html"})]}));
-  var txt = h("textarea", {rows:"4", "aria-label":"Teks promosi", class:"dkta"}); txt.value = dkPromo(m);
+  var txt = h("textarea", {rows:"4", "aria-label":"Pesan", class:"dkta"}); txt.value = dkPromo(m);
   var M, c = function(){ M.close(); };
   var lk;
   if(m.link){
@@ -3566,7 +3566,7 @@ function dkShare(m){
     lk = h("section", {class:"dklink"}, h("h3", null, dic("bagi", 15), h("span", {text:"Link langsung"})),
       h("div", {class:"dklr"}, lin, h("button", {type:"button", class:"btn shim dkgo", onclick:function(){ dkCopy(url, "Link tersalin."); }}, dic("salin", 16), h("span", {text:"Salin"}))),
       m.stale ? h("p", {class:"dng", style:"margin:0;font-size:12.5px", text:"Ada perubahan yang belum ada di link. Perbarui supaya pembaca melihat versi terbaru."}) : h("p", {class:"fine", style:"margin:0", text:"Siapa saja yang punya link bisa membaca bukunya, tanpa login. Berkasnya ada di Drive Anda."}),
-      h("div", {class:"dgg"}, dkAct("wa", "Kirim link lewat WhatsApp", "Dengan teks promosi", function(){ window.open("https://wa.me/?text=" + encodeURIComponent(txt.value + "\n" + url), "_blank", "noopener"); }),
+      h("div", {class:"dgg"}, dkAct("wa", "Kirim link lewat WhatsApp", "Beserta judul bukunya", function(){ window.open("https://wa.me/?text=" + encodeURIComponent(txt.value + "\n" + url), "_blank", "noopener"); }),
         m.stale ? dkAct("simpan", "Perbarui link", "Alamat tetap sama", function(){ c(); dkLinkUpdate(m); }, "pri") : null,
         dkAct("hapus", "Matikan link", "Menghapus berkas dari Drive Anda", function(){ c(); dkLinkOff(m); }, "bad")));
   } else {
@@ -3575,13 +3575,12 @@ function dkShare(m){
       dkAct("bagi", "Buat link", "Siap dikirim ke WhatsApp dan media sosial", function(){ c(); dkLinkMake(m); }, "pri"));
   }
   M = dkModal("Bagikan buku", m.judul, [lk,
-    h("p", {class:"fine dkn"}, dic("info", 15), h("span", {text:" Buku dikirim sebagai satu berkas HTML yang bisa dibuka siapa saja di browser, tanpa akun. Di dalamnya otomatis ada label \u201CDibuat di FlipperBook\u201D yang mengarah ke situs ini. Berkasmu tetap milikmu: tidak diunggah ke server kami."})),
     h("div", {class:"dgg"},
       dkAct("unduh", "Unduh berkas buku", "Lalu kirim lewat WhatsApp, email, atau Drive", function(){ c(); dkExport(m); }),
       canNative ? dkAct("bagi", "Bagikan lewat aplikasi", "Pilih aplikasi di perangkatmu", function(){ c(); dkExport(m, "share"); }) : null,
-      dkAct("wa", "Kirim teks lewat WhatsApp", "Teks promosi saja, tanpa berkas", function(){ window.open("https://wa.me/?text=" + encodeURIComponent(txt.value), "_blank", "noopener"); }),
-      dkAct("salin", "Salin teks promosi", "Tempel di mana saja", function(){ dkCopy(txt.value, "Teks promosi tersalin."); })),
-    h("label", {class:"dkl"}, "Teks promosi (boleh diubah)", txt)
+      dkAct("wa", "Kirim pesan lewat WhatsApp", "Judul saja, tanpa berkas", function(){ window.open("https://wa.me/?text=" + encodeURIComponent(txt.value), "_blank", "noopener"); }),
+      dkAct("salin", "Salin pesan", "Tempel di mana saja", function(){ dkCopy(txt.value, "Pesan tersalin."); })),
+    h("label", {class:"dkl"}, "Pesan (boleh diubah)", txt)
   ]);
 }
 function dkAtur(m){
@@ -3631,7 +3630,7 @@ function dkFile(){
 function dkHero(inp){
   var chips = h("div", {class:"dk-ty"}); ["pdf", "docx", "pptx", "xlsx", "txt", "pages"].forEach(function(t){ var s = h("span", {class:"dk-tyi", title:DK_TYPES[t].nm}); s.innerHTML = dkIcon(t, 26); chips.append(s); });
   return h("section", {class:"dk-hero glass"},
-    h("div", {class:"dk-ht"}, h("h1", {text:"Dokumenmu, jadi buku"}), h("p", {class:"mut", text:"Unggah PDF, Word, PowerPoint, Excel, atau Pages. Diubah di perangkatmu jadi buku yang enak dibolak-balik, tersimpan di Google Drive milikmu sendiri. Bagikan sebagai berkas buku berlabel FlipperBook."}),
+    h("div", {class:"dk-ht"}, h("h1", {text:"Dokumenmu, jadi buku"}), h("p", {class:"mut", text:"Unggah PDF, Word, PowerPoint, Excel, atau Pages. Diubah di perangkatmu jadi buku yang enak dibolak-balik, tersimpan di Google Drive milikmu sendiri. Bagikan lewat link atau berkas."}),
       h("div", {class:"dk-hb"}, h("button", {type:"button", class:"btn shim dkgo", id:"dk-up", onclick:function(){ inp.click(); }}, dic("naik", 19), h("span", {text:"Unggah dokumen"})), h("span", {class:"fine", text:"atau tarik berkas ke halaman ini"}))),
     h("div", {class:"dk-hv", "aria-hidden":"true"}, chips, h("div", {class:"dk-book"}, h("i"), h("i"), h("i"))));
 }
