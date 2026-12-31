@@ -2191,7 +2191,7 @@ var FBE = (function(){
     var w = el("div", "bk-embw"), box = el("div", "bk-embc"), hd = el("div", "bk-embh"), t = el("b", "", c.tt || c.name), dm = el("span", "bk-embd", c.host);
     var open = el("a", "bk-embo", "Buka di tab baru"); open.href = c.k === "yt" ? "https://www.youtube.com/watch?v=" + c.u.split("/").pop() + (c.s ? "&t=" + c.s + "s" : "") : c.u; open.target = "_blank"; open.rel = "noopener noreferrer";
     var x = el("button", "bk-embx", "\u00D7"); x.type = "button"; x.setAttribute("aria-label", "Tutup");
-    var fr = document.createElement("iframe"); fr.className = "bk-embf"; fr.title = c.tt || c.name; fr.setAttribute("sandbox", SB); fr.setAttribute("referrerpolicy", "no-referrer"); fr.setAttribute("allow", by(c.k).allow); fr.setAttribute("allowfullscreen", ""); fr.setAttribute("loading", "lazy");
+    var fr = document.createElement("iframe"); fr.className = "bk-embf"; fr.title = c.tt || c.name; fr.setAttribute("sandbox", SB); fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); fr.setAttribute("allow", by(c.k).allow); fr.setAttribute("allowfullscreen", ""); fr.setAttribute("loading", "lazy");
     fr.style.aspectRatio = String(c.ar || 16 / 9);
     var done = function(){ w.remove(); document.removeEventListener("keydown", kd, true); };
     var kd = function(e){ if(e.key === "Escape"){ e.stopPropagation(); done(); } };
