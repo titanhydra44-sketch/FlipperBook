@@ -3,8 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Buku · FlipperBook</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Buku digital yang dibuat di FlipperBook. Baca langsung tanpa login.">
-<meta property="og:title" content="Buku digital · FlipperBook"><meta property="og:description" content="Dibuat di FlipperBook. Baca langsung tanpa login."><meta property="og:image" content="https://flipperbook.sciencetopedia.com/og-image.jpg"><meta name="theme-color" content="#7a5fa6">
+<meta name="description" content="Buku digital. Baca langsung tanpa login.">
+<meta property="og:title" content="Buku digital · FlipperBook"><meta property="og:description" content="Baca langsung tanpa login."><meta property="og:image" content="https://flipperbook.sciencetopedia.com/og-image.jpg"><meta name="theme-color" content="#7a5fa6">
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -284,7 +284,7 @@ body{margin:0;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:
 </style></head><body>
 <div id="rd" class="reader"></div>
 <div class="msg" id="ms" role="status"><b>Membuka buku…</b><span class="bar"><i style="display:block;height:100%;width:30%;background:#8f73c9;border-radius:99px;animation:ld 1.2s ease-in-out infinite alternate"></i></span></div>
-<a class="fbb" href="https://flipperbook.sciencetopedia.com/" target="_blank" rel="noopener"><img src="favicon.png" alt=""><span>Dibuat di <b>FlipperBook</b> · <u>Buat bukumu sendiri</u></span></a>
+<a class="fbb" href="https://flipperbook.sciencetopedia.com/" target="_blank" rel="noopener"><img src="favicon.png" alt=""><span>Dibuat di <b>FlipperBook</b></span></a>
 <style>@keyframes ld{from{margin-left:0}to{margin-left:70%}}</style>
 <script type="text/plain" id="rdr-js">
 /* Motif batik digambar sebagai ubin SVG; warnanya mengikuti tema lewat CSS mask */
@@ -1801,7 +1801,7 @@ function BookReader(root, data){
 (function(){
   var KEY = "AIzaSyDpUwGDzs6OjB41SVpEiBoq_7AHVf4jzjo";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
   var ms = document.getElementById("ms");
-  function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Kenalan dengan FlipperBook"; ms.append(b, p, a); }
+  function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Buka FlipperBook"; ms.append(b, p, a); }
   var id = (location.hash || "").replace(/^#/, "");
   if(!/^[\w-]{20,80}$/.test(id)){ fail("Link tidak lengkap", "Minta pengirim membagikan ulang."); return; }
   if(!KEY || KEY.indexOf("GANTI") === 0){ fail("Halaman belum disiapkan", "Pemilik situs belum memasang kunci API."); return; }
