@@ -325,6 +325,41 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;margin:0;text-wrap:balan
 .bk .bk-gc .bk-grp .pri{padding:7px 12px}
 @media (max-width:700px){.bk-zfab{right:8px;bottom:8px}.bk-pop{width:min(94vw,300px)}}
 @media (max-width:700px){.bk .bk-ann{flex-wrap:wrap;overflow-x:visible;justify-content:center;gap:6px 8px;padding:6px 8px 4px}.bk-sz .bk-szl{display:none}.bk .bk-sz{min-width:74px}.bk .bk-ib{width:36px;height:36px}.bk-cols{flex-wrap:wrap;justify-content:center;max-width:100%}.bk-pens{max-width:100%;overflow-x:auto}}
+/* Evaluasi: header ringkas, pena 3 terlihat, palet warna popup */
+.bk .bk-top{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:1px;padding:3px 10px 4px;flex-wrap:nowrap}
+.bk-tl{display:flex;align-items:center;gap:6px;min-height:28px}
+.bk-tll,.bk-tlr{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:2px}
+.bk-tlr{justify-content:flex-end}
+.bk .bk-top .bk-title{flex:0 1 auto;max-width:62%;text-align:center;font-size:15px;line-height:1.1;flex-basis:auto}
+.bk.narrow .bk-top .bk-title{flex-basis:auto}
+.bk .bk-tl .bk-io{width:28px;height:28px;padding:0;border-radius:9px;background:transparent;border-color:transparent;box-shadow:none;display:grid;place-items:center}
+.bk .bk-tl .bk-io:hover{background:var(--edge);transform:none}
+.bk .bk-tl .bk-io[aria-pressed="true"]{background:var(--sel);color:var(--selfg)}
+.bk-tl .ic{width:18px;height:18px}
+.bk .bk-top .bk-tools,.bk.narrow .bk-top .bk-tools{width:auto;justify-content:safe center;align-self:center;max-width:100%;overflow-x:auto;gap:6px;padding:0;scrollbar-width:none}
+.bk .bk-tools .bk-grp{padding:2px}
+.bk .bk-tools .bk-grp button{padding:4px 9px}
+.bk .bk-tools .bk-grp .bk-io,.bk.compact .bk-tools .bk-grp .pri{width:28px;height:28px;padding:0}
+.bk .bk-tools .bk-cap{font-size:8px;opacity:.5}
+.bk .bk-tools .bk-gc{gap:1px}
+.bk.hdr-off .bk-top{display:none}
+.bk .bk-hdl{display:none;width:100%;height:14px;padding:0;border:0;border-radius:0;background:var(--chip);border-bottom:1px solid var(--edge);box-shadow:none;place-items:center;cursor:pointer;color:var(--ink);opacity:.7}
+.bk.hdr-off .bk-hdl{display:grid}
+.bk.focus .bk-hdl{display:none!important}
+.bk-hdl .ic{width:14px;height:14px}
+.bk .bk-ann{padding:5px 10px;gap:6px 8px}
+.bk-pw{display:flex;align-items:center;gap:0;flex:none}
+.bk-pens{position:relative;width:105px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;flex:none;height:50px;padding:0 3px}
+.bk-pens::-webkit-scrollbar{display:none}
+.bk .bk-pen{scroll-snap-align:center}
+.bk .bk-pa{width:18px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;display:grid;place-items:center;color:var(--ink);opacity:.65}
+.bk .bk-pa:hover{background:var(--edge);opacity:1;transform:none}
+.bk-pa .ic{width:14px;height:14px}
+.bk .bk-ib{width:34px;height:34px}
+.bk .bk-sz,.bk .bk-done{height:34px}
+.bk-cs{display:block;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--edge)}
+.bk-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center;align-items:center}
+.bk-pal .bk-dot{width:30px;height:30px}
 @media (prefers-reduced-motion:reduce){.bk .bk-pen{transition:none}}
 </style>
 <style>.bk-emb{position:absolute;pointer-events:auto;border:0;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:10px;overflow:hidden;color:#fff;font:700 12px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;background:linear-gradient(140deg,rgba(35,22,72,.86),rgba(110,76,170,.78));box-shadow:0 6px 18px rgba(30,15,60,.35),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);min-width:34px;min-height:26px}
@@ -1177,8 +1212,26 @@ function BookReader(root, data){
   sig.signal.addEventListener("abort", oriUnlock);
   try{ if(localStorage.getItem("fb-ori") === "1" && !oriBtn.hidden) setOri(true, false); }catch(e){}
   dress(annBtn, "Anotasi", true); dress(oneBtn, "Per lembar", false); dress(markBtn, "Tandai", false); dress(soundBtn, "Suara", false); dress(thumbBtn, "Halaman", false);
-  if(data.onBack){ var backB = btn("\u2190 Katalog", "Kembali ke katalog", data.onBack, "bk-back"); backB.style.cssText = "flex:none;border:1px solid var(--bk-line,rgba(120,100,160,.3));background:transparent;border-radius:99px;padding:6px 12px;font-weight:600;white-space:nowrap"; top.append(backB); }
-  top.append(el("div", "bk-title", data.title), tools);
+  function hi(d){ var ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns,"svg"), pp = document.createElementNS(ns,"path"); g.setAttribute("class","ic"); g.setAttribute("viewBox","0 0 24 24"); g.setAttribute("aria-hidden","true"); pp.setAttribute("d", d); g.append(pp); return g; }
+  var tl = el("div", "bk-tl"), tlL = el("div", "bk-tll"), tlR = el("div", "bk-tlr"), hdrOn = true, hdrAuto = false, hdrT = 0;
+  try { hdrAuto = localStorage.getItem("fb-ah") === "1"; } catch(err){}
+  if(data.onBack){ var backB = btn("", "Kembali ke katalog", data.onBack, "bk-io bk-back"); backB.append(hi("M15 5l-7 7 7 7")); tlL.append(backB); }
+  var pinB = btn("", "Sembunyikan header otomatis saat membaca", function(){ hdrAuto = !hdrAuto; try { localStorage.setItem("fb-ah", hdrAuto ? "1" : "0"); } catch(err){} pinB.setAttribute("aria-pressed", hdrAuto); hdrArm(); }, "bk-io bk-pin2"); pinB.append(hi("M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z")); pinB.setAttribute("aria-pressed", hdrAuto);
+  var hideB = btn("", "Sembunyikan header sekarang (tarik lagi lewat garis di atas)", function(){ setHdr(false); }, "bk-io"); hideB.append(hi("M6 15l6-6 6 6"));
+  tlR.append(pinB, hideB);
+  tl.append(tlL, el("div", "bk-title", data.title), tlR);
+  top.append(tl, tools);
+  var hdl = btn("", "Tampilkan header", function(){ setHdr(true); }, "bk-hdl"); hdl.append(hi("M6 9l6 6 6-6"));
+  hdl.addEventListener("mouseenter", function(){ if(hdrAuto) setHdr(true); });
+  function setHdr(on){ hdrOn = on; bk.classList.toggle("hdr-off", !on); if(on) hdrArm(); else clearTimeout(hdrT); }
+  function hdrArm(){
+    clearTimeout(hdrT); if(!hdrAuto || !hdrOn) return;
+    hdrT = setTimeout(function(){ if(!hdrOn) return; if(top.matches(":hover") || panel || stroke || erasing || sdrag || wbMode){ hdrArm(); return; } setHdr(false); }, 3200);
+  }
+  ["pointermove", "pointerdown", "keydown"].forEach(function(ev){ bk.addEventListener(ev, function(){ if(hdrAuto && hdrOn) hdrArm(); }, true); });
+  bk.addEventListener("mousemove", function(e){ if(hdrAuto && !hdrOn && e.clientY - bk.getBoundingClientRect().top < 22) setHdr(true); });
+  sig.signal.addEventListener("abort", function(){ clearTimeout(hdrT); });
+  setTimeout(hdrArm, 0);
   function cap(t, g){ var w = el("div", "bk-gc"); w.append(g, el("div", "bk-cap", t)); return w; }
   tools.append(cap("Jelajah", grp(tocBtn, searchBtn, notesBtn, markBtn, thumbBtn)), cap("Zoom", grp(zoomOutB, zoomLbl, zoomInB)), cap("Tulis", grp(annBtn, laserBtn, wbBtn)), cap("Tampilan", grp(oneBtn, batikBtn, deskBtn, soundBtn)), cap("Layar", grp(focusBtn, oriBtn, fsBtn)));
 
@@ -1294,8 +1347,12 @@ function BookReader(root, data){
   function ib(k, label, fn){ var b = btn("", label, fn, "bk-ib"); b.append(mkI(k)); return b; }
   var PENS = [["pen","Pulpen","Pulpen: garis rapi, tebal hampir rata"],["gel","Pulpen gel","Pulpen gel: licin, pekat, sedikit berkilau"],["fountain","Pena tinta","Pena tinta: tebal tipis mengikuti tekanan dan kecepatan, ada genangan tinta"],["brush","Kuas","Kuas kaligrafi: ujung meruncing, tebal tipis tegas"],["wash","Kuas air","Kuas air: tinta tipis, lembut dan menyerap"],["pencil","Pensil","Pensil: bertekstur"],["marker","Spidol","Spidol"],["hl","Stabilo","Stabilo"]], TNAME = {note:"Catatan", erase:"Penghapus", shape:"Bentuk", hand:"Geser halaman"};
   PENS.forEach(function(t){ TNAME[t[0]] = t[1]; }); TNAME.select = "Pilih";
-  var pens = el("div", "bk-pens"); pens.setAttribute("role", "group"); pens.setAttribute("aria-label", "Alat tulis");
+  var pensWrap = el("div", "bk-pw"), pens = el("div", "bk-pens"); pens.setAttribute("role", "group"); pens.setAttribute("aria-label", "Alat tulis");
   PENS.forEach(function(t){ var b = btn("", t[2], function(){ setTool(t[0]); }, "bk-pen"); b.setAttribute("aria-label", t[1]); b.innerHTML = '<svg viewBox="0 0 26 52" aria-hidden="true">' + PENSVG[t[0]] + '</svg>'; toolBtns[t[0]] = b; pens.append(b); });
+  var pA = btn("", "Alat tulis sebelumnya", function(){ pens.scrollBy({left:-100, behavior:"smooth"}); }, "bk-pa"), pB = btn("", "Alat tulis berikutnya", function(){ pens.scrollBy({left:100, behavior:"smooth"}); }, "bk-pa");
+  pA.append(hi("M15 5l-7 7 7 7")); pB.append(hi("M9 5l7 7-7 7")); pensWrap.append(pA, pens, pB);
+  pens.addEventListener("wheel", function(e){ if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ pens.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
+  function centerPen(){ var sp_ = pens.querySelector('.bk-pen[aria-pressed="true"]'); if(!sp_ || !pens.clientWidth) return; pens.scrollTo({left: sp_.offsetLeft - (pens.clientWidth - sp_.offsetWidth)/2, behavior:"smooth"}); }
   var undoBtn = ib("undo", "Urungkan (Ctrl+Z)", function(){ undo(); }), redoBtn = ib("redo", "Ulangi (Ctrl+Y)", function(){ redo(); });
   toolBtns.erase = ib("erase", "Penghapus: sentuh coretan untuk menghapusnya", function(){ setTool("erase"); });
   toolBtns.shape = ib("shape", "Bentuk: garis, panah, kotak, oval", function(){ if(tool !== "shape") setTool("shape"); popOpen(toolBtns.shape, "shape"); });
@@ -1303,14 +1360,13 @@ function BookReader(root, data){
   toolBtns.select = ib("select", "Pilih: lingkari coretan untuk memindah, mewarnai ulang, atau menghapus", function(){ setTool("select"); });
   toolBtns.hand = ib("hand", "Geser halaman tanpa mencoret (untuk memperbesar lalu menggeser)", function(){ setTool("hand"); });
   [["#d7263d","Merah"],["#f2711c","Oranye"],["#ffd400","Kuning"],["#1f9d55","Hijau"],["#14b8a6","Tosca"],["#1c5fd4","Biru"],["#7c3aed","Ungu"],["#ec4899","Merah muda"],["#14130f","Hitam"],["#8a8a8a","Abu-abu"]].forEach(function(c){
-    var b = btn("", "Warna " + c[1], function(){ pickCol(c[0]); }, "bk-dot");
+    var b = btn("", "Warna " + c[1], function(){ pickCol(c[0]); popClose(); }, "bk-dot");
     b.style.background = c[0]; b.dataset.c = c[0]; dots.push(b);
   });
   function pickCol(c){ color = c; if(tool === "select"){ if(asel) selColor(c); paintBar(); return; } if(!INKS[tool]) setTool(lastTool && INKS[lastTool] ? lastTool : "pen"); paintBar(); }
-  var colsBox = el("div", "bk-cols"); dots.forEach(function(d){ colsBox.append(d); });
+  var colSw = el("span", "bk-cs"), colBtn = btn("", "Warna: buka palet", function(){ popOpen(colBtn, "color"); }, "bk-ib bk-colb"); colBtn.append(colSw);
   var pick = el("input", "bk-pick"); pick.type = "color"; pick.value = "#d7263d"; pick.title = "Warna lain"; pick.setAttribute("aria-label", "Pilih warna lain");
   pick.oninput = function(){ pickCol(pick.value); };
-  colsBox.append(pick);
   /* ukuran */
   var sizeIn = el("input"), sizeVal = el("output"), prevSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   sizeIn.type = "range"; sizeIn.setAttribute("aria-label", "Ukuran alat tulis"); prevSvg.setAttribute("viewBox", "0 0 100 30"); prevSvg.setAttribute("class", "bk-pv"); prevSvg.setAttribute("preserveAspectRatio", "xMidYMid meet"); prevSvg.setAttribute("aria-hidden", "true");
@@ -1352,6 +1408,9 @@ function BookReader(root, data){
       var rs = el("div", "bk-ps"); rs.append(btn("", "Perkecil ukuran", function(){ stepSize(-1); mark(); }, "bk-pb"), sizeIn, btn("", "Perbesar ukuran", function(){ stepSize(1); mark(); }, "bk-pb"), sizeVal);
       rs.children[0].append(mkI("minus")); rs.children[2].append(mkI("plus")); pop.append(rs); mark();
       sizeIn.oninput = function(){ if(sizes[tool] != null){ sizes[tool] = +sizeIn.value; sizeUI(); mark(); } };
+    } else if(kind === "color"){
+      var h3 = el("h4"); h3.append(el("span", null, "Warna")); pop.append(h3);
+      var pal = el("div", "bk-pal"); dots.forEach(function(d){ pal.append(d); }); pal.append(pick); pop.append(pal);
     } else {
       var h2 = el("h4"); h2.append(el("span", null, "Bentuk")); pop.append(h2);
       var g = el("div", "bk-sh"); [["line","Garis"],["arrow","Panah"],["rect","Kotak"],["oval","Oval"]].forEach(function(k){
@@ -1363,7 +1422,7 @@ function BookReader(root, data){
     pop.style.top = Math.min(br.height - pop.offsetHeight - 8, r.bottom - br.top + 8) + "px";
     pop.style.left = clamp(r.left - br.left + r.width/2 - pop.offsetWidth/2, 8, Math.max(8, br.width - pop.offsetWidth - 8)) + "px";
   }
-  document.addEventListener("pointerdown", function(e){ if(!pop.hidden && !pop.contains(e.target) && !e.target.closest(".bk-sz,.bk-ib")) popClose(); }, true);
+  document.addEventListener("pointerdown", function(e){ if(!pop.hidden && !pop.contains(e.target) && !e.target.closest(".bk-sz,.bk-ib,.bk-colb")) popClose(); }, true);
   var warn = el("span", "bk-warn", "Penyimpanan browser tidak tersedia atau penuh. Anotasi hilang jika halaman ditutup."); warn.hidden = true;
   var armed = 0;
   var clearBtn = ib("trash", "Hapus semua coretan di halaman yang tampil", function(){
@@ -1376,19 +1435,19 @@ function BookReader(root, data){
   function disarm(){ clearTimeout(armed); armed = 0; clearBtn.classList.remove("armed"); clearBtn.title = "Hapus semua coretan di halaman yang tampil"; clearBtn.setAttribute("aria-label", "Hapus semua coretan di halaman yang tampil"); }
   var sep = function(){ return el("div", "bk-sep"); };
   var doneBtn = btn("Selesai", "Keluar dari mode anotasi", function(){ setTool(null); }, "bk-done");
-  annBar.append(el("div", "bk-ag"), pens, szBox, el("div", "bk-ag"), colsBox, el("div", "bk-ag"), warn);
-  var ag = annBar.querySelectorAll(".bk-ag"); /* 0 urungkan, 1 ukuran, 2 alat, 3 aksi */
+  annBar.append(el("div", "bk-ag"), pensWrap, szBox, el("div", "bk-ag"), el("div", "bk-ag"), el("div", "bk-ag"), warn);
+  var ag = annBar.querySelectorAll(".bk-ag"); /* 0 urungkan, 1 ukuran, 2 alat, 3 warna, 4 aksi */
   ag[0].append(undoBtn, redoBtn); var selDelBtn = ib("trash", "Hapus coretan terpilih", function(){ selDelete(); }); selDelBtn.hidden = true; selDelBtn.classList.add("armed");
-  ag[2].append(toolBtns.erase, toolBtns.select, selDelBtn, toolBtns.shape, toolBtns.note, toolBtns.hand); ag[3].append(ib("list", "Daftar anotasi", showNotes), clearBtn, doneBtn);
+  ag[2].append(toolBtns.erase, toolBtns.select, selDelBtn, toolBtns.shape, toolBtns.note, toolBtns.hand); ag[3].append(colBtn); ag[4].append(ib("list", "Daftar anotasi", showNotes), clearBtn, doneBtn);
   function setTool(t){
     if(t && laser) setLaser(false);
     endStroke(); asel = null; finish(false); close(); popClose(); tool = t; if(t && t !== "select") lastTool = t;
     annBar.hidden = !t; stage.classList.toggle("draw", !!t && t !== "hand");
-    annBtn.setAttribute("aria-pressed", !!t); paintBar(); if(book.firstChild && !book.querySelector(".bk-emb.on")) draw();
+    annBtn.setAttribute("aria-pressed", !!t); paintBar(); centerPen(); if(book.firstChild && !book.querySelector(".bk-emb.on")) draw();
   }
   function paintBar(){
     Object.keys(toolBtns).forEach(function(k){ toolBtns[k].setAttribute("aria-pressed", tool===k); if(PENSVG[k]) toolBtns[k].style.setProperty("--pc", color); });
-    dots.forEach(function(d){ d.setAttribute("aria-pressed", d.dataset.c===color); });
+    dots.forEach(function(d){ d.setAttribute("aria-pressed", d.dataset.c===color); }); colSw.style.background = color;
     var sp = toolBtns.shape.querySelector("path"); if(sp) sp.setAttribute("d", tool === "shape" ? IP[shapeKind] : IP.shape);
     if(asel && !book.querySelector(".bk-layer .bk-sel")) asel = null; selDelBtn.hidden = !(tool === "select" && asel);
     undoBtn.disabled = !history.length; redoBtn.disabled = !redoSt.length;
@@ -1675,7 +1734,7 @@ function BookReader(root, data){
     pic.append(im); b.append(pic, el("span", null, String(i+1))); side.append(b); thumbs.push(b);
   });
   mid.append(side, stage, wbHost);
-  bk.append(top, annBar, laserBar, mid, bot); root.append(bk);
+  bk.append(top, hdl, annBar, laserBar, mid, bot); root.append(bk);
 
   var page = Math.min(st.page || 0, N-1), double = false, W = 0, H = 0, anim = null, panel = null, zoomEl = null;
 
@@ -2234,7 +2293,7 @@ var FBE = (function(){
 </script>
 <script>
 (function(){
-  var WORKER = "https://fb-drive.mukhammadhanggara75.workers.dev/";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
+  var WORKER = "";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
   var KEY = "GANTI_API_KEY";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
   var ms = document.getElementById("ms");
   function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Buka FlipperBook"; ms.append(b, p, a); }
