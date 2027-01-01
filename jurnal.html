@@ -1519,11 +1519,11 @@ function BookReader(root, data){
 
 
   /* Bilah anotasi */
-  var tool = null, color = "#d7263d", sizes = {pen:4, pencil:5, marker:12, hl:24, erase:14}, RG = {pen:[1,24], pencil:[2,18], marker:[4,40], hl:[6,60], erase:[6,60]}, INKS = {pen:1, pencil:1, marker:1, hl:1}, history = [], stroke = null, erasing = null;
+  var tool = null, color = "#d7263d", sizes = {pen:3, gel:4, fountain:4, brush:10, wash:26, pencil:5, marker:12, hl:24, erase:14}, RG = {pen:[1,14], gel:[1,16], fountain:[1,18], brush:[3,40], wash:[8,80], pencil:[2,18], marker:[4,40], hl:[6,60], erase:[6,60]}, INKS = {pen:1, gel:1, fountain:1, brush:1, wash:1, pencil:1, marker:1, hl:1}, history = [], stroke = null, erasing = null;
   var annBar = el("div", "bk-ann"); annBar.hidden = true;
   var toolBtns = {}, dots = [];
-  [["pen","Pulpen"],["pencil","Pensil"],["marker","Spidol"],["hl","Stabilo"],["note","Catatan"],["erase","Hapus"]].forEach(function(t){
-    toolBtns[t[0]] = btn(t[1], t[1], function(){ setTool(t[0]); }); annBar.append(toolBtns[t[0]]);
+  [["pen","Pulpen","Pulpen: garis rapi, tebal hampir rata"],["gel","Pulpen gel","Pulpen gel: licin, pekat, sedikit berkilau"],["fountain","Pena tinta","Pena tinta: tebal tipis mengikuti tekanan dan kecepatan, ada genangan tinta"],["brush","Kuas","Kuas kaligrafi: ujung meruncing, tebal tipis tegas"],["wash","Kuas air","Kuas air: tinta tipis, lembut dan menyerap"],["pencil","Pensil","Pensil: bertekstur"],["marker","Spidol","Spidol"],["hl","Stabilo","Stabilo"],["note","Catatan","Catatan"],["erase","Hapus","Penghapus"]].forEach(function(t){
+    toolBtns[t[0]] = btn(t[1], t[2], function(){ setTool(t[0]); }); annBar.append(toolBtns[t[0]]);
   });
   [["#d7263d","Merah"],["#f2711c","Oranye"],["#ffd400","Kuning"],["#1f9d55","Hijau"],["#14b8a6","Tosca"],["#1c5fd4","Biru"],["#7c3aed","Ungu"],["#ec4899","Merah muda"],["#14130f","Hitam"],["#8a8a8a","Abu-abu"]].forEach(function(c){
     var b = btn("", "Warna " + c[1], function(){ color = c[0]; if(!INKS[tool]) setTool("pen"); paintBar(); }, "bk-dot");
@@ -1533,14 +1533,18 @@ function BookReader(root, data){
   sizeIn.type = "range"; sizeIn.setAttribute("aria-label", "Ukuran pena, stabilo, atau penghapus"); prevBox.append(prevDot);
   var sizeBox = el("label", "bk-size"); sizeBox.append(el("span", null, "Ukuran"), sizeIn, sizeVal, prevBox);
   sizeIn.oninput = function(){ if(sizes[tool] != null){ sizes[tool] = +sizeIn.value; sizeUI(); } };
+  var prevSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); prevSvg.setAttribute("viewBox", "0 0 100 30"); prevSvg.setAttribute("width", "96"); prevSvg.setAttribute("height", "29"); prevSvg.setAttribute("aria-hidden", "true"); prevBox.textContent = ""; prevBox.append(prevSvg); prevBox.style.width = "96px"; prevBox.style.height = "30px";
   function sizeUI(){
     var t = sizes[tool] != null ? tool : null; sizeIn.disabled = !t; prevBox.style.opacity = t ? 1 : .3;
-    if(!t){ sizeVal.textContent = "–"; return; }
+    if(!t){ sizeVal.textContent = "–"; prevSvg.textContent = ""; return; }
     sizeIn.min = RG[t][0]; sizeIn.max = RG[t][1]; sizeIn.value = sizes[t]; sizeVal.textContent = sizes[t];
-    var d = Math.round(clamp(sizes[t]*(W || 600)/1000*(t === "erase" ? 2 : 1), 4, 28));
-    prevDot.style.width = prevDot.style.height = d + "px";
-    prevDot.style.background = t === "erase" ? "transparent" : color; prevDot.style.opacity = t === "hl" ? .45 : (t === "pencil" ? .8 : (t === "marker" ? .88 : 1));
-    prevDot.style.border = t === "erase" ? "2px dashed currentColor" : "0";
+    prevSvg.textContent = "";
+    var wv = clamp(sizes[t]*(W || 600)/1000*(t === "erase" ? 2 : 1), 1.4, 16), pp = [], qq = [];
+    for(var x = 8; x <= 92; x += 3){ pp.push(x, 15 + 7*Math.sin((x - 8)/84*Math.PI*2.2)); qq.push(Math.round(62 + 34*Math.sin((x - 8)/84*Math.PI*1.3 + .4))); }
+    var it = {t:t, c:color, w:wv, p:pp, q:qq}, node;
+    if(t === "erase"){ node = document.createElementNS(NS, "circle"); node.setAttribute("cx", 50); node.setAttribute("cy", 15); node.setAttribute("r", Math.min(13, wv)); node.setAttribute("fill", "none"); node.setAttribute("stroke", "currentColor"); node.setAttribute("stroke-dasharray", "3 3"); node.setAttribute("stroke-width", "1.6"); }
+    else { if(!BRUSH[t]) delete it.q; node = path(it); }
+    prevSvg.append(node);
   }
   var warn = el("span", "bk-warn", "Penyimpanan browser tidak tersedia atau penuh. Anotasi hilang jika halaman ditutup."); warn.hidden = true;
   var armed = 0;
@@ -1556,7 +1560,7 @@ function BookReader(root, data){
   var pick = el("input", "bk-pick"); pick.type = "color"; pick.value = "#d7263d"; pick.title = "Warna lain"; pick.setAttribute("aria-label", "Pilih warna lain");
   pick.oninput = function(){ color = pick.value; if(!INKS[tool]) setTool("pen"); paintBar(); };
   colsBox.append(pick);
-  annBar.append(grp(toolBtns.pen, toolBtns.pencil, toolBtns.marker, toolBtns.hl, toolBtns.note, toolBtns.erase), colsBox, sizeBox,
+  annBar.append(grp(toolBtns.pen, toolBtns.gel, toolBtns.fountain, toolBtns.brush, toolBtns.wash, toolBtns.pencil, toolBtns.marker, toolBtns.hl, toolBtns.note, toolBtns.erase), colsBox, sizeBox,
     grp(btn("Urungkan", "Urungkan (Ctrl+Z)", undo), clearBtn, btn("Daftar", "Daftar anotasi", showNotes), btn("Selesai", "Keluar dari mode anotasi", function(){ setTool(null); })), warn);
 
   function setTool(t){
@@ -1582,7 +1586,74 @@ function BookReader(root, data){
     persist(); close(); draw();
   }
   var NS = "http://www.w3.org/2000/svg", VH = 1000 / ratio;
-  function path(it){
+  /* Mesin tinta: tebal goresan mengikuti tekanan atau kecepatan tangan */
+  var BRUSH = {
+    pen:{k:1, lo:.8, g:.7, tl:0, tr:0, op:1},
+    gel:{k:1.15, lo:.9, g:.6, tl:0, tr:0, op:1, gloss:1},
+    fountain:{k:1.3, lo:.3, g:.9, tl:10, tr:18, op:.96, pool:1, rough:1},
+    brush:{k:1.9, lo:.1, g:1.1, tl:14, tr:42, op:.95, rough:2},
+    wash:{k:2.6, lo:.5, g:.8, tl:8, tr:16, op:.3, wash:1},
+    pencil:{k:1, lo:.6, g:.7, tl:2, tr:3, op:.85, grain:1}
+  };
+  function f1(v){ return Math.round(v*10)/10; }
+  function inkShape(it, c){
+    var P = it.p, Q = it.q, n = P.length/2, base = it.w, X = [], Y = [], Wd = [], S = [0], i;
+    for(i=0;i<n;i++){
+      var a = Math.max(0, i-1), b = Math.min(n-1, i+1), end = i === 0 || i === n-1;
+      X.push(end ? P[i*2] : (P[a*2] + P[i*2]*2 + P[b*2])/4); Y.push(end ? P[i*2+1] : (P[a*2+1] + P[i*2+1]*2 + P[b*2+1])/4);
+      var qi = (Q && Q[i] != null ? Q[i] : 100)/100;
+      Wd.push(base*c.k*(c.lo + (1 - c.lo)*Math.pow(Math.max(0, Math.min(1, qi)), c.g)));
+    }
+    for(var pass=0;pass<2;pass++){ var Z = Wd.slice(); for(i=1;i<n-1;i++) Wd[i] = (Z[i-1] + Z[i]*2 + Z[i+1])/4; }
+    for(i=1;i<n;i++) S.push(S[i-1] + Math.hypot(X[i]-X[i-1], Y[i]-Y[i-1]));
+    var L = S[n-1], tl = c.tl*(.5 + base/6), tr = c.tr*(.5 + base/6);
+    for(i=0;i<n;i++){
+      var f = 1;
+      if(tl && S[i] < tl) f = Math.min(f, .12 + .88*Math.sqrt(S[i]/tl));
+      if(tr && L - S[i] < tr) f = Math.min(f, .04 + .96*Math.pow((L - S[i])/tr, .8));
+      Wd[i] = Math.max(.35, Wd[i]*f);
+    }
+    var TX = [], TY = [];
+    for(i=0;i<n;i++){
+      var a2 = Math.max(0, i-1), b2 = Math.min(n-1, i+1), dx = X[b2]-X[a2], dy = Y[b2]-Y[a2], m = Math.hypot(dx, dy) || 1;
+      TX.push(dx/m); TY.push(dy/m);
+    }
+    var Lp = [], Rp = [];
+    for(i=0;i<n;i++){ var h = Wd[i]/2; Lp.push([X[i] - TY[i]*h, Y[i] + TX[i]*h]); Rp.push([X[i] + TY[i]*h, Y[i] - TX[i]*h]); }
+    var d = "M" + f1(Lp[0][0]) + " " + f1(Lp[0][1]), k;
+    for(i=1;i<n-1;i++) d += "Q" + f1(Lp[i][0]) + " " + f1(Lp[i][1]) + " " + f1((Lp[i][0] + Lp[i+1][0])/2) + " " + f1((Lp[i][1] + Lp[i+1][1])/2);
+    d += "L" + f1(Lp[n-1][0]) + " " + f1(Lp[n-1][1]);
+    var ae = Math.atan2(TY[n-1], TX[n-1]), re = Wd[n-1]/2;
+    for(k=1;k<8;k++){ var an = ae + Math.PI/2 - k*Math.PI/8; d += "L" + f1(X[n-1] + Math.cos(an)*re) + " " + f1(Y[n-1] + Math.sin(an)*re); }
+    d += "L" + f1(Rp[n-1][0]) + " " + f1(Rp[n-1][1]);
+    for(i=n-2;i>0;i--) d += "Q" + f1(Rp[i][0]) + " " + f1(Rp[i][1]) + " " + f1((Rp[i][0] + Rp[i-1][0])/2) + " " + f1((Rp[i][1] + Rp[i-1][1])/2);
+    d += "L" + f1(Rp[0][0]) + " " + f1(Rp[0][1]);
+    var as = Math.atan2(TY[0], TX[0]), rs = Wd[0]/2;
+    for(k=1;k<8;k++){ var an2 = as - Math.PI/2 - k*Math.PI/8; d += "L" + f1(X[0] + Math.cos(an2)*rs) + " " + f1(Y[0] + Math.sin(an2)*rs); }
+    return {d:d + "Z", w0:Wd[0], w1:Wd[n-1], x0:X[0], y0:Y[0], x1:X[n-1], y1:Y[n-1]};
+  }
+  function mk(tag, at){ var e = document.createElementNS(NS, tag); for(var k in at) e.setAttribute(k, at[k]); return e; }
+  function path(it, live){
+    var c = it.q && BRUSH[it.t];
+    if(!c || it.p.length < 4){
+      if(c && it.p.length < 4){ var g0 = mk("g", {}); g0.append(mk("circle", {cx:it.p[0], cy:it.p[1], r:Math.max(.6, it.w*c.k*(c.lo + (1 - c.lo)*.6)/2), fill:it.c, "fill-opacity":c.op})); return g0; }
+      return pathOld(it);
+    }
+    var g = mk("g", {}), sh = inkShape(it, c);
+    g.append(mk("path", {d:sh.d, fill:it.c, "fill-opacity":c.op}));
+    if(c.wash){
+      var core = inkShape({p:it.p, q:it.q, w:it.w*.55}, c); g.append(mk("path", {d:core.d, fill:it.c, "fill-opacity":.32}));
+      if(!live) g.setAttribute("filter", "url(#bk-soft)");
+    }
+    if(c.pool){ g.append(mk("circle", {cx:sh.x0, cy:sh.y0, r:f1(Math.max(.7, sh.w0*.62)), fill:it.c, "fill-opacity":.9})); g.append(mk("circle", {cx:sh.x1, cy:sh.y1, r:f1(Math.max(.7, sh.w1*.7 + it.w*.18)), fill:it.c, "fill-opacity":.9})); }
+    if(c.gloss){ var q = pathOld({t:"gel", c:"#fff", w:Math.max(.5, it.w*.22), p:it.p}); q.setAttribute("stroke-opacity", ".22"); g.append(q); }
+    if(!live){
+      if(c.rough) g.setAttribute("filter", "url(#bk-ink" + c.rough + ")");
+      if(c.grain) g.setAttribute("filter", "url(#bk-grain)");
+    }
+    return g;
+  }
+  function pathOld(it){
     var p = document.createElementNS(NS, "path"), d = "M" + it.p[0] + " " + it.p[1];
     if(it.p.length === 2) d += "l.1 0";
     for(var k=2;k<it.p.length;k+=2) d += "L" + it.p[k] + " " + it.p[k+1];
@@ -1596,7 +1667,7 @@ function BookReader(root, data){
   function layer(i){
     var d = el("div","bk-layer"), svg = document.createElementNS(NS,"svg"), n = 0;
     d.dataset.i = i; svg.setAttribute("viewBox", "0 0 1000 " + VH); svg.setAttribute("preserveAspectRatio","none"); d.append(svg);
-    svg.insertAdjacentHTML("afterbegin", '<defs><filter id="bk-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="' + VH + '"><feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.4 0 0 0 -0.75" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter></defs>');
+    svg.insertAdjacentHTML("afterbegin", '<defs><filter id="bk-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="' + VH + '"><feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.4 0 0 0 -0.75" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter><filter id="bk-ink1" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="' + VH + '"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="bk-ink2" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="' + VH + '"><feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="bk-soft" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="' + VH + '"><feGaussianBlur stdDeviation=".9"/></filter></defs>');
     (st.ann[i] || []).forEach(function(it){
       if(it.t !== "note"){ svg.append(path(it)); return; }
       var b = btn(String(++n), "Catatan: " + it.s, function(){ editNote(i, it); }, "bk-pin");
@@ -1655,19 +1726,28 @@ function BookReader(root, data){
     if(tool === "note"){ editNote(at.i, null, at); return; }
     try { book.setPointerCapture(e.pointerId); } catch(err){}
     if(tool === "erase"){ erasing = {id:e.pointerId, op:{added:[], removed:[]}}; wipe(e); return; }
-    var it = {t:tool, c:color, w:sizes[tool], p:[at.x, at.y]};
-    var node = path(it); book.querySelector('.bk-layer[data-i="' + at.i + '"] svg').append(node);
-    stroke = {id:e.pointerId, i:at.i, it:it, node:node};
+    var it = {t:tool, c:color, w:sizes[tool], p:[at.x, at.y]}, pen = e.pointerType === "pen" && e.pressure > 0;
+    if(BRUSH[tool]) it.q = [pen ? Math.round(e.pressure*100) : 60];
+    var node = path(it, true); book.querySelector('.bk-layer[data-i="' + at.i + '"] svg').append(node);
+    stroke = {id:e.pointerId, i:at.i, it:it, node:node, tt:e.timeStamp, qq:pen ? e.pressure : .6};
   }
   function moveStroke(e){
     if(erasing && erasing.id === e.pointerId){ wipe(e); return; }
     if(!stroke || stroke.id !== e.pointerId) return;
-    var at = locate(e); if(!at || at.i !== stroke.i) return;
-    var q = stroke.it.p; if(Math.hypot(at.x-q[q.length-2], at.y-q[q.length-1]) < 2) return;
-    q.push(at.x, at.y); var n = path(stroke.it); stroke.node.replaceWith(n); stroke.node = n;
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e], q = stroke.it.p, moved = false; if(!evs.length) evs = [e];
+    evs.forEach(function(ev){
+      var at = locate(ev); if(!at || at.i !== stroke.i) return;
+      var dd = Math.hypot(at.x - q[q.length-2], at.y - q[q.length-1]); if(dd < 2) return;
+      if(stroke.it.q){
+        var dt = Math.max(1, ev.timeStamp - stroke.tt), v = dd/dt, pen = ev.pointerType === "pen" && ev.pressure > 0, tg = pen ? ev.pressure : clamp(1.05 - v*.35, .2, 1);
+        stroke.qq += (tg - stroke.qq)*(pen ? .6 : .35); stroke.tt = ev.timeStamp; stroke.it.q.push(Math.round(stroke.qq*100));
+      }
+      q.push(at.x, at.y); moved = true;
+    });
+    if(moved){ var n = path(stroke.it, true); stroke.node.replaceWith(n); stroke.node = n; }
   }
   function endStroke(){
-    if(stroke){ var op = {added:[], removed:[]}; add(stroke.i, stroke.it, op); stroke = null; commit(op); }
+    if(stroke){ var op = {added:[], removed:[]}; add(stroke.i, stroke.it, op); if(stroke.it.q && stroke.node.parentNode) stroke.node.replaceWith(path(stroke.it)); stroke = null; commit(op); }
     if(erasing){ var o = erasing.op; erasing = null; commit(o); }
   }
   var prevB = btn("‹", "Halaman sebelumnya", function(){ turn(-1); }, "bk-nav prev");
@@ -2107,7 +2187,7 @@ function BookReader(root, data){
       if(e.key === "0"){ z = 1; applyZ(); return; }
       if(e.key === "l" || e.key === "L"){ setLaser(!laser); return; }
       if(e.key === "f" || e.key === "F"){ setFocus(!focusOn); return; }
-      if((e.key === "[" || e.key === "]") && sizes[tool] != null){ sizes[tool] = clamp(sizes[tool] + (e.key === "]" ? 1 : -1)*(tool === "pen" || tool === "pencil" ? 1 : 3), RG[tool][0], RG[tool][1]); sizeUI(); return; }
+      if((e.key === "[" || e.key === "]") && sizes[tool] != null){ sizes[tool] = clamp(sizes[tool] + (e.key === "]" ? 1 : -1)*(tool === "pen" || tool === "gel" || tool === "fountain" || tool === "pencil" ? 1 : (tool === "brush" ? 2 : 3)), RG[tool][0], RG[tool][1]); sizeUI(); return; }
     }
     if(e.key === "ArrowRight" || e.key === "PageDown"){ e.preventDefault(); turn(1); }
     if(e.key === "ArrowLeft" || e.key === "PageUp"){ e.preventDefault(); turn(-1); }
@@ -2220,7 +2300,7 @@ var FBE = (function(){
   }
   /* coretan dari data luar: hanya bentuk yang dikenal */
   function ann(n, len){
-    var out = {}, T = {pen:1, pencil:1, marker:1, hl:1, note:1};
+    var out = {}, T = {pen:1, gel:1, fountain:1, brush:1, wash:1, pencil:1, marker:1, hl:1, note:1};
     if(!n || typeof n !== "object") return out;
     Object.keys(n).forEach(function(k){
       var i = +k, a = n[k]; if(!(i >= 0 && i < len && Math.floor(i) === i) || !Array.isArray(a)) return;
@@ -2229,7 +2309,7 @@ var FBE = (function(){
         if(!it || !T[it.t]) return;
         if(it.t === "note"){ if(isFinite(it.x) && isFinite(it.y) && typeof it.s === "string") r.push({t:"note", x:+it.x, y:+it.y, s:it.s.slice(0, 500)}); return; }
         if(typeof it.c !== "string" || !/^#[0-9a-fA-F]{3,8}$/.test(it.c) || !isFinite(it.w) || !Array.isArray(it.p) || it.p.length < 2 || it.p.length > 8000 || !it.p.every(function(v){ return typeof v === "number" && isFinite(v); })) return;
-        r.push({t:it.t, c:it.c, w:Math.max(1, Math.min(80, +it.w)), p:it.p});
+        var o2 = {t:it.t, c:it.c, w:Math.max(1, Math.min(80, +it.w)), p:it.p}; if(Array.isArray(it.q) && it.q.length === it.p.length/2 && it.q.every(function(v){ return typeof v === "number" && v >= 0 && v <= 100; })) o2.q = it.q; r.push(o2);
       });
       if(r.length) out[i] = r;
     });
