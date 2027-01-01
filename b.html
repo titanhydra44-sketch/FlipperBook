@@ -278,7 +278,8 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;margin:0;text-wrap:balan
 .bk-emb .pl i{width:clamp(30px,22%,56px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .bk-emb .pl i::before{content:"";margin-left:12%;border-style:solid;border-width:.42em 0 .42em .72em;border-color:transparent transparent transparent #5a3f99;font-size:clamp(12px,3.4cqw,22px)}
 .bk-emb .pl span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-.bk-emb:hover .pl,.bk-emb:focus-visible .pl{transform:scale(1.08)}.bk-emb:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.bk-embp{border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;width:100%;height:100%;display:grid;place-items:center;cursor:pointer;min-width:0}
+.bk-embp:hover .pl,.bk-embp:focus-visible .pl{transform:scale(1.08)}.bk-embp:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 .bk-emb.ghost .pl span{display:none}
 .bk-embw{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:clamp(8px,3vw,24px);background:rgba(15,10,30,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .bk-embc{width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -288,6 +289,12 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;margin:0;text-wrap:balan
 .bk-embo{flex:none;color:#fff;font-size:12px;text-decoration:underline;opacity:.9}
 .bk-embx{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#2d2250;font-size:22px;line-height:1;cursor:pointer}
 .bk-embf{width:100%;max-height:calc(100dvh - 96px);border:0;border-radius:14px;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.5);min-height:0}
+
+.bk-emb.on{background:#000;cursor:default}
+.bk-embi{width:100%;height:100%;border:0;display:block;background:#000}
+.bk-embb{position:absolute;top:6px;right:6px;display:flex;gap:6px;z-index:2;opacity:.92}
+.bk-embz{width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#2d2250;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.draw .bk-emb{pointer-events:none}
 </style>
 <style>
 body{margin:0;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
@@ -1257,7 +1264,7 @@ function BookReader(root, data){
     if(t && laser) setLaser(false);
     endStroke(); finish(false); close(); tool = t;
     annBar.hidden = !t; stage.classList.toggle("draw", !!t);
-    annBtn.setAttribute("aria-pressed", !!t); paintBar(); if(book.firstChild) draw();
+    annBtn.setAttribute("aria-pressed", !!t); paintBar(); if(book.firstChild && !book.querySelector(".bk-emb.on")) draw();
   }
   function paintBar(){
     Object.keys(toolBtns).forEach(function(k){ toolBtns[k].setAttribute("aria-pressed", tool===k); });
@@ -1296,7 +1303,7 @@ function BookReader(root, data){
       var b = btn(String(++n), "Catatan: " + it.s, function(){ editNote(i, it); }, "bk-pin");
       b.style.left = it.x/10 + "%"; b.style.top = (it.y/VH*100) + "%"; d.append(b);
     });
-    if(data.objects) data.objects(i).forEach(function(o){ var e = el("button", "bk-emb" + (o.f ? " ghost" : "")); e.type = "button"; e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; e.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); e.append(pl); e.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root); }; d.append(e); });
+    if(data.objects) data.objects(i).forEach(function(o){ var e = el("div", "bk-emb" + (o.f ? " ghost" : "")); e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; var pb = el("button", "bk-embp"); pb.type = "button"; pb.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); pb.append(pl); e.append(pb); pb.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root, e); }; d.insertBefore(e, svg); });
     return d;
   }
   function editNote(i, it, at){
@@ -1459,7 +1466,8 @@ function BookReader(root, data){
   function offset(s){ if(!double) return 0; if(s[0]==null) return -W/2; if(s[1]==null) return W/2; return 0; }
   function draw(){
     endStroke();
-    var s = spreads()[index()];
+    var s = spreads()[index()], pl = book.querySelector(".bk-emb.on");
+    if(pl){ var pi = +pl.closest(".bk-layer").dataset.i; if(s.indexOf(pi) >= 0){ [].forEach.call(book.querySelectorAll(".bk-layer"), function(l){ var nl = layer(+l.dataset.i); l.querySelector("svg").replaceWith(nl.querySelector("svg")); [].forEach.call(l.querySelectorAll(".bk-pin"), function(x){ x.remove(); }); [].slice.call(nl.querySelectorAll(".bk-pin")).forEach(function(x){ l.append(x); }); }); book.style.transform = "translateX(" + offset(s) + "px)"; status(); return; } }
     book.textContent = "";
     if(double) book.append(half(s[0],"l"));
     book.append(half(s[1],"r"));
@@ -1900,21 +1908,50 @@ var FBE = (function(){
     document.addEventListener("keydown", kd, true);
     hd.append(t, dm, open, x); box.append(hd, fr); w.append(box); host.append(w); fr.src = src(c); x.focus();
   }
+  /* putar langsung di dalam kotak pada halaman (lapisan di atas gambar halaman) */
+  function inline(box, o, big){
+    var c = clean(o); if(!c || !box) return;
+    var poster = box.__poster || (box.__poster = box.firstChild);
+    box.classList.add("on"); box.textContent = "";
+    var fr = document.createElement("iframe"); fr.className = "bk-embi"; fr.title = c.tt || c.name; fr.setAttribute("sandbox", SB); fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); fr.setAttribute("allow", by(c.k).allow); fr.setAttribute("allowfullscreen", "");
+    var bar = el("div", "bk-embb"), z = function(t, lab, fn){ var b = el("button", "bk-embz", t); b.type = "button"; b.setAttribute("aria-label", lab); b.title = lab; b.onclick = function(e){ e.stopPropagation(); fn(); }; return b; };
+    if(big) bar.append(z("\u2922", "Perbesar", function(){ box.classList.remove("on"); box.textContent = ""; box.append(poster); big(); }));
+    bar.append(z("\u00D7", "Tutup video", function(){ box.classList.remove("on"); box.textContent = ""; box.append(poster); }));
+    box.append(fr, bar); fr.src = src(c);
+  }
+  /* coretan dari data luar: hanya bentuk yang dikenal */
+  function ann(n, len){
+    var out = {}, T = {pen:1, pencil:1, marker:1, hl:1, note:1};
+    if(!n || typeof n !== "object") return out;
+    Object.keys(n).forEach(function(k){
+      var i = +k, a = n[k]; if(!(i >= 0 && i < len && Math.floor(i) === i) || !Array.isArray(a)) return;
+      var r = [];
+      a.slice(0, 600).forEach(function(it){
+        if(!it || !T[it.t]) return;
+        if(it.t === "note"){ if(isFinite(it.x) && isFinite(it.y) && typeof it.s === "string") r.push({t:"note", x:+it.x, y:+it.y, s:it.s.slice(0, 500)}); return; }
+        if(typeof it.c !== "string" || !/^#[0-9a-fA-F]{3,8}$/.test(it.c) || !isFinite(it.w) || !Array.isArray(it.p) || it.p.length < 2 || it.p.length > 8000 || !it.p.every(function(v){ return typeof v === "number" && isFinite(v); })) return;
+        r.push({t:it.t, c:it.c, w:Math.max(1, Math.min(80, +it.w)), p:it.p});
+      });
+      if(r.length) out[i] = r;
+    });
+    return out;
+  }
   /* CSP untuk halaman yang hanya membaca buku */
   function csp(){ var f = ["https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://docs.google.com", "https://www.google.com", "https://www.canva.com", "https://www.geogebra.org", "https://phet.colorado.edu", "https://wordwall.net", "https://view.genial.ly", "https://flipperbook.sciencetopedia.com", "https://sciencetopedia.com", "https://www.sciencetopedia.com"]; return "frame-src " + f.join(" ") + "; object-src 'none'; base-uri 'none'"; }
-  return {providers:P, by:by, parse:parse, clean:clean, src:src, win:win, csp:csp};
+  return {providers:P, by:by, parse:parse, clean:clean, src:src, win:win, inline:inline, ann:ann, csp:csp};
 })();
 </script>
 <script>
 (function(){
-  var KEY = "AIzaSyDpUwGDzs6OjB41SVpEiBoq_7AHVf4jzjo";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
+  var WORKER = "https://fb-drive.mukhammadhanggara75.workers.dev/";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
+  var KEY = "GANTI_API_KEY";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
   var ms = document.getElementById("ms");
   function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Buka FlipperBook"; ms.append(b, p, a); }
   var id = (location.hash || "").replace(/^#/, "");
   if(!/^[\w-]{20,80}$/.test(id)){ fail("Link tidak lengkap", "Minta pengirim membagikan ulang."); return; }
-  if(!KEY || KEY.indexOf("GANTI") === 0){ fail("Halaman belum disiapkan", "Pemilik situs belum memasang kunci API."); return; }
+  if(!WORKER && (!KEY || KEY.indexOf("GANTI") === 0)){ fail("Halaman belum disiapkan", "Pemilik situs belum memasang kunci API."); return; }
   var BL = {buku:[], host:[]};
-  fetch("blokir.json", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; }).then(function(j){ if(j && Array.isArray(j.buku)) BL.buku = j.buku; if(j && Array.isArray(j.host)) BL.host = j.host; if(BL.buku.indexOf(id) >= 0) throw new Error("blocked"); return fetch("https://www.googleapis.com/drive/v3/files/" + id + "?alt=media&key=" + encodeURIComponent(KEY)); }).then(function(r){
+  fetch("blokir.json", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; }).then(function(j){ if(j && Array.isArray(j.buku)) BL.buku = j.buku; if(j && Array.isArray(j.host)) BL.host = j.host; if(BL.buku.indexOf(id) >= 0) throw new Error("blocked"); return fetch(WORKER ? WORKER.replace(/\/$/, "") + "/f/" + id : "https://www.googleapis.com/drive/v3/files/" + id + "?alt=media&key=" + encodeURIComponent(KEY)); }).then(function(r){
     if(r.status === 404 || r.status === 403) throw new Error("gone");
     if(!r.ok) throw new Error("net");
     return r.json();
@@ -1927,7 +1964,7 @@ var FBE = (function(){
     document.title = title + " · FlipperBook";
     var B = new Function(document.getElementById("rdr-js").textContent + "\n;return BookReader;")();
     var O = D.p.map(function(_, i){ var a = Array.isArray(D.o) && Array.isArray(D.o[i]) ? D.o[i] : []; return a.slice(0, 8).map(FBE.clean).filter(function(o){ return o && BL.host.indexOf(o.host) < 0; }); });
-    B(document.getElementById("rd"), {id:"b-" + id, title:title, cover:col, hard:true, ratio:ratio, pages:D.p.map(function(){ return {text:""}; }), toc:[], motif:"ceplok", motifA:.12, state:{}, src:function(i){ return D.p[i]; }, textLoader:function(){ return Promise.resolve(x); }, onState:function(){}, objects:function(i){ return O[i] || []; }, onEmbed:function(o, r){ FBE.win(r, o); }});
+    B(document.getElementById("rd"), {id:"b-" + id, title:title, cover:col, hard:true, ratio:ratio, pages:D.p.map(function(){ return {text:""}; }), toc:[], motif:"ceplok", motifA:.12, state:{}, src:function(i){ return D.p[i]; }, textLoader:function(){ return Promise.resolve(x); }, onState:function(){}, objects:function(i){ return O[i] || []; }, onEmbed:function(o, r, b){ FBE.inline(b, o, function(){ FBE.win(r, o); }); }, ann:FBE.ann(D.n, D.p.length)});
     ms.remove();
   }).catch(function(e){
     if(e && e.message === "blocked") fail("Buku ini tidak tersedia", "Buku ini ditutup karena laporan penyalahgunaan.");
