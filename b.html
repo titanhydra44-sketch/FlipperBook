@@ -2293,7 +2293,7 @@ var FBE = (function(){
 </script>
 <script>
 (function(){
-  var WORKER = "";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
+  var WORKER = "https://fb-drive.mukhammadhanggara75.workers.dev";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
   var KEY = "GANTI_API_KEY";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
   var ms = document.getElementById("ms");
   function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Buka FlipperBook"; ms.append(b, p, a); }
