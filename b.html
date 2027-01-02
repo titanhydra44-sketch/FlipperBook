@@ -1565,7 +1565,7 @@ function BookReader(root, data){
       var b = btn(String(++n), "Catatan: " + it.s, function(){ editNote(i, it); }, "bk-pin");
       b.style.left = it.x/10 + "%"; b.style.top = (it.y/VH*100) + "%"; d.append(b);
     });
-    if(data.objects) data.objects(i).forEach(function(o){ if(o.tx){ d.style.containerType = "inline-size"; var tb = el("div", "bk-emb bk-tx" + (o.bg ? " bg" : "")); tb.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;font-size:" + (o.z*100) + "cqw;color:" + o.c; tb.textContent = o.t; d.insertBefore(tb, svg); return; } var e = el("div", "bk-emb" + (o.f ? " ghost" : "")); e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; var pb = el("button", "bk-embp"); pb.type = "button"; pb.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); pb.append(pl); e.append(pb); pb.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root, e); }; d.insertBefore(e, svg); });
+    if(data.objects) data.objects(i).forEach(function(o){ if(o.tx){ d.style.containerType = "inline-size"; var tb = el("div", "bk-emb bk-tx" + (o.bg ? " bg" : "")); tb.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;font-size:" + (o.z*100) + "cqw;color:" + o.c + ";font-family:" + FBE.fontCss(o.fn); FBE.loadFonts([o.fn || "jakarta"]); tb.textContent = o.t; d.insertBefore(tb, svg); return; } var e = el("div", "bk-emb" + (o.f ? " ghost" : "")); e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; var pb = el("button", "bk-embp"); pb.type = "button"; pb.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); pb.append(pl); e.append(pb); pb.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root, e); }; d.insertBefore(e, svg); });
     return d;
   }
   function editNote(i, it, at){
@@ -2246,13 +2246,31 @@ var FBE = (function(){
     return c;
   }
   /* kotak teks penjelasan: k "tx", isi t, ukuran huruf z (pecahan lebar halaman), warna c */
+  /* 20 font gratis (lisensi OFL, Google Fonts) yang nyaman untuk presentasi */
+  var FONTS = [
+    ["jakarta","Plus Jakarta Sans","Plus Jakarta Sans","sans"],["poppins","Poppins","Poppins","sans"],["montserrat","Montserrat","Montserrat","sans"],["nunito","Nunito","Nunito","sans"],["opensans","Open Sans","Open Sans","sans"],["lato","Lato","Lato","sans"],["roboto","Roboto","Roboto","sans"],["quicksand","Quicksand","Quicksand","sans"],["raleway","Raleway","Raleway","sans"],["worksans","Work Sans","Work Sans","sans"],
+    ["playfair","Playfair Display","Playfair Display","serif"],["merriweather","Merriweather","Merriweather","serif"],["lora","Lora","Lora","serif"],
+    ["bebas","Bebas Neue","Bebas Neue","display"],["oswald","Oswald","Oswald","display"],["fredoka","Fredoka","Fredoka","display"],["baloo","Baloo 2","Baloo 2","display"],
+    ["patrick","Patrick Hand","Patrick Hand","tulisan"],["caveat","Caveat","Caveat","tulisan"],["comicneue","Comic Neue","Comic Neue","tulisan"]
+  ];
+  var FMAP = {}; FONTS.forEach(function(f){ FMAP[f[0]] = f; });
+  var FGEN = {sans:"system-ui,sans-serif", serif:"Georgia,serif", display:"Impact,system-ui,sans-serif", tulisan:"\"Comic Sans MS\",cursive"};
+  function fontCss(id){ var f = FMAP[id] || FMAP.jakarta; return "\"" + f[2] + "\"," + FGEN[f[3]]; }
+  var fLoaded = {};
+  function loadFonts(ids){
+    if(typeof document === "undefined") return;
+    var need = (ids || FONTS.map(function(f){ return f[0]; })).filter(function(i){ return FMAP[i] && !fLoaded[i]; });
+    if(!need.length) return; need.forEach(function(i){ fLoaded[i] = 1; });
+    var q = need.map(function(i){ return "family=" + encodeURIComponent(FMAP[i][2]).replace(/%20/g, "+") + (i === "bebas" || i === "patrick" ? "" : ":wght@400;700"); }).join("&");
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + q + "&display=swap"; (document.head || document.documentElement).appendChild(l);
+  }
   var TXC = ["#2d2250", "#c0392b", "#1e6fd9", "#1e8a4c", "#b36b00", "#ffffff"];
   function cleanTx(o){
     var t = String(o.t == null ? "" : o.t).replace(/\r/g, "").slice(0, 700); if(!t.trim()) return null;
     function n(v, a, b, d){ v = +v; return v >= a && v <= b ? v : d; }
     var x = n(o.x, 0, 1, .08), y = n(o.y, 0, 1, .08), w = n(o.w, .1, 1, .6), hh = n(o.h, .04, 1, .2);
     if(x + w > 1.001) w = 1 - x; if(y + hh > 1.001) hh = 1 - y;
-    return {k:"tx", u:"", s:0, x:x, y:y, w:w, h:hh, tt:"", f:0, t:t, z:n(o.z, .014, .1, .03), c:/^#[0-9a-fA-F]{6}$/.test(o.c || "") ? o.c : TXC[0], bg:o.bg ? 1 : 0, name:"Teks", host:"teks", ar:1, video:false, tx:true};
+    return {k:"tx", u:"", s:0, x:x, y:y, w:w, h:hh, tt:"", f:0, t:t, z:n(o.z, .014, .1, .03), c:/^#[0-9a-fA-F]{6}$/.test(o.c || "") ? o.c : TXC[0], fn:FMAP[o.fn] ? o.fn : "jakarta", bg:o.bg ? 1 : 0, name:"Teks", host:"teks", ar:1, video:false, tx:true};
   }
   function clean(o){
     if(!o || typeof o !== "object") return null;
@@ -2317,12 +2335,12 @@ var FBE = (function(){
   }
   /* CSP untuk halaman yang hanya membaca buku */
   function csp(){ var f = ["https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://docs.google.com", "https://www.google.com", "https://www.canva.com", "https://www.geogebra.org", "https://phet.colorado.edu", "https://wordwall.net", "https://view.genial.ly", "https://flipperbook.sciencetopedia.com", "https://sciencetopedia.com", "https://www.sciencetopedia.com"]; return "frame-src " + f.join(" ") + "; object-src 'none'; base-uri 'none'"; }
-  return {paper:paper, PAPERS:PAPERS, TXC:TXC, providers:P, by:by, parse:parse, clean:clean, src:src, win:win, inline:inline, ann:ann, csp:csp};
+  return {FONTS:FONTS, fontCss:fontCss, loadFonts:loadFonts, paper:paper, PAPERS:PAPERS, TXC:TXC, providers:P, by:by, parse:parse, clean:clean, src:src, win:win, inline:inline, ann:ann, csp:csp};
 })();
 </script>
 <script>
 (function(){
-  var WORKER = "https://fb-drive.mukhammadhanggara75.workers.dev";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
+  var WORKER = "fb-drive.mukhammadhanggara75.workers.dev";   /* alamat Worker Cloudflare, mis. https://fb-drive.akunanda.workers.dev (bila diisi, KEY di bawah tidak dipakai) */
   var KEY = "GANTI_API_KEY";   /* kunci API Google (bukan rahasia), dibatasi ke domain ini dan Drive API */
   var ms = document.getElementById("ms");
   function fail(t, s){ ms.textContent = ""; var b = document.createElement("b"); b.textContent = t; var p = document.createElement("span"); p.textContent = s || ""; var a = document.createElement("a"); a.className = "cta"; a.href = "https://flipperbook.sciencetopedia.com/"; a.textContent = "Buka FlipperBook"; ms.append(b, p, a); }
