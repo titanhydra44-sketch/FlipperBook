@@ -1900,7 +1900,7 @@ function BookReader(root, data){
       var b = btn(String(++n), "Catatan: " + it.s, function(){ editNote(i, it); }, "bk-pin");
       b.style.left = it.x/10 + "%"; b.style.top = (it.y/VH*100) + "%"; d.append(b);
     });
-    if(data.objects) data.objects(i).forEach(function(o){ if(o.tx){ d.style.containerType = "inline-size"; var tb = el("div", "bk-emb bk-tx" + (o.bg ? " bg" : "")); tb.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;font-size:" + (o.z*100) + "cqw;color:" + o.c; tb.textContent = o.t; d.insertBefore(tb, svg); return; } var e = el("div", "bk-emb" + (o.f ? " ghost" : "")); e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; var pb = el("button", "bk-embp"); pb.type = "button"; pb.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); pb.append(pl); e.append(pb); pb.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root, e); }; d.insertBefore(e, svg); });
+    if(data.objects) data.objects(i).forEach(function(o){ if(o.tx){ d.style.containerType = "inline-size"; var tb = el("div", "bk-emb bk-tx" + (o.bg ? " bg" : "")); tb.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;font-size:" + (o.z*100) + "cqw;color:" + o.c + ";font-family:" + FBE.fontCss(o.fn); FBE.loadFonts([o.fn || "jakarta"]); tb.textContent = o.t; d.insertBefore(tb, svg); return; } var e = el("div", "bk-emb" + (o.f ? " ghost" : "")); e.style.cssText = "left:" + (o.x*100) + "%;top:" + (o.y*100) + "%;width:" + (o.w*100) + "%;height:" + (o.h*100) + "%;container-type:size"; var pb = el("button", "bk-embp"); pb.type = "button"; pb.setAttribute("aria-label", "Putar: " + (o.tt || o.name)); var pl = el("span", "pl"); pl.append(el("i")); pl.append(el("span", null, o.tt || o.name)); pb.append(pl); e.append(pb); pb.onclick = function(ev){ ev.stopPropagation(); if(data.onEmbed) data.onEmbed(o, root, e); }; d.insertBefore(e, svg); });
     return d;
   }
   function editNote(i, it, at){
@@ -2581,13 +2581,31 @@ var FBE = (function(){
     return c;
   }
   /* kotak teks penjelasan: k "tx", isi t, ukuran huruf z (pecahan lebar halaman), warna c */
+  /* 20 font gratis (lisensi OFL, Google Fonts) yang nyaman untuk presentasi */
+  var FONTS = [
+    ["jakarta","Plus Jakarta Sans","Plus Jakarta Sans","sans"],["poppins","Poppins","Poppins","sans"],["montserrat","Montserrat","Montserrat","sans"],["nunito","Nunito","Nunito","sans"],["opensans","Open Sans","Open Sans","sans"],["lato","Lato","Lato","sans"],["roboto","Roboto","Roboto","sans"],["quicksand","Quicksand","Quicksand","sans"],["raleway","Raleway","Raleway","sans"],["worksans","Work Sans","Work Sans","sans"],
+    ["playfair","Playfair Display","Playfair Display","serif"],["merriweather","Merriweather","Merriweather","serif"],["lora","Lora","Lora","serif"],
+    ["bebas","Bebas Neue","Bebas Neue","display"],["oswald","Oswald","Oswald","display"],["fredoka","Fredoka","Fredoka","display"],["baloo","Baloo 2","Baloo 2","display"],
+    ["patrick","Patrick Hand","Patrick Hand","tulisan"],["caveat","Caveat","Caveat","tulisan"],["comicneue","Comic Neue","Comic Neue","tulisan"]
+  ];
+  var FMAP = {}; FONTS.forEach(function(f){ FMAP[f[0]] = f; });
+  var FGEN = {sans:"system-ui,sans-serif", serif:"Georgia,serif", display:"Impact,system-ui,sans-serif", tulisan:"\"Comic Sans MS\",cursive"};
+  function fontCss(id){ var f = FMAP[id] || FMAP.jakarta; return "\"" + f[2] + "\"," + FGEN[f[3]]; }
+  var fLoaded = {};
+  function loadFonts(ids){
+    if(typeof document === "undefined") return;
+    var need = (ids || FONTS.map(function(f){ return f[0]; })).filter(function(i){ return FMAP[i] && !fLoaded[i]; });
+    if(!need.length) return; need.forEach(function(i){ fLoaded[i] = 1; });
+    var q = need.map(function(i){ return "family=" + encodeURIComponent(FMAP[i][2]).replace(/%20/g, "+") + (i === "bebas" || i === "patrick" ? "" : ":wght@400;700"); }).join("&");
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?" + q + "&display=swap"; (document.head || document.documentElement).appendChild(l);
+  }
   var TXC = ["#2d2250", "#c0392b", "#1e6fd9", "#1e8a4c", "#b36b00", "#ffffff"];
   function cleanTx(o){
     var t = String(o.t == null ? "" : o.t).replace(/\r/g, "").slice(0, 700); if(!t.trim()) return null;
     function n(v, a, b, d){ v = +v; return v >= a && v <= b ? v : d; }
     var x = n(o.x, 0, 1, .08), y = n(o.y, 0, 1, .08), w = n(o.w, .1, 1, .6), hh = n(o.h, .04, 1, .2);
     if(x + w > 1.001) w = 1 - x; if(y + hh > 1.001) hh = 1 - y;
-    return {k:"tx", u:"", s:0, x:x, y:y, w:w, h:hh, tt:"", f:0, t:t, z:n(o.z, .014, .1, .03), c:/^#[0-9a-fA-F]{6}$/.test(o.c || "") ? o.c : TXC[0], bg:o.bg ? 1 : 0, name:"Teks", host:"teks", ar:1, video:false, tx:true};
+    return {k:"tx", u:"", s:0, x:x, y:y, w:w, h:hh, tt:"", f:0, t:t, z:n(o.z, .014, .1, .03), c:/^#[0-9a-fA-F]{6}$/.test(o.c || "") ? o.c : TXC[0], fn:FMAP[o.fn] ? o.fn : "jakarta", bg:o.bg ? 1 : 0, name:"Teks", host:"teks", ar:1, video:false, tx:true};
   }
   function clean(o){
     if(!o || typeof o !== "object") return null;
@@ -2652,7 +2670,7 @@ var FBE = (function(){
   }
   /* CSP untuk halaman yang hanya membaca buku */
   function csp(){ var f = ["https://www.youtube-nocookie.com", "https://player.vimeo.com", "https://docs.google.com", "https://www.google.com", "https://www.canva.com", "https://www.geogebra.org", "https://phet.colorado.edu", "https://wordwall.net", "https://view.genial.ly", "https://flipperbook.sciencetopedia.com", "https://sciencetopedia.com", "https://www.sciencetopedia.com"]; return "frame-src " + f.join(" ") + "; object-src 'none'; base-uri 'none'"; }
-  return {paper:paper, PAPERS:PAPERS, TXC:TXC, providers:P, by:by, parse:parse, clean:clean, src:src, win:win, inline:inline, ann:ann, csp:csp};
+  return {FONTS:FONTS, fontCss:fontCss, loadFonts:loadFonts, paper:paper, PAPERS:PAPERS, TXC:TXC, providers:P, by:by, parse:parse, clean:clean, src:src, win:win, inline:inline, ann:ann, csp:csp};
 })();
 </script>
 <div id="app"></div>
@@ -4434,19 +4452,20 @@ function dkBox(m, d, oi, changed){
     var w = .5, hh = Math.min(.5, w * (d.ar || m.rasio) / (r.ar || 16 / 9)); list.push({k:r.k, u:r.u, s:r.s || 0, x:.25, y:.25, w:w, h:hh, tt:"", f:0, name:r.name, host:r.host}); sel = list.length - 1; lf.inp.value = ""; lf.msg.textContent = ""; addb.disabled = true; paint();
   }}, dic("plus", 16), h("span", {text:" Tambah kotak"}));
   host.style.containerType = "inline-size"; host.style.setProperty("--ar", d.ar || m.rasio || .707); dkAr(d, m).then(function(r){ host.style.setProperty("--ar", r); });
-  var txa = h("textarea", {rows:"3", maxlength:"700", placeholder:"Tulis penjelasan untuk halaman ini…", "aria-label":"Isi kotak teks"}), txz = h("select", {"aria-label":"Ukuran huruf"}), txc = h("select", {"aria-label":"Warna huruf"}), txb = h("input", {type:"checkbox", "aria-label":"Latar putih di belakang teks"});
+  var txa = h("textarea", {rows:"3", maxlength:"700", placeholder:"Tulis penjelasan untuk halaman ini…", "aria-label":"Isi kotak teks"}), txz = h("select", {"aria-label":"Ukuran huruf"}), txc = h("select", {"aria-label":"Warna huruf"}), txb = h("input", {type:"checkbox", "aria-label":"Latar putih di belakang teks"}), txf = h("select", {"aria-label":"Jenis huruf (font)"});
+  FBE.FONTS.forEach(function(f){ txf.append(h("option", {value:f[0], text:f[1], style:"font-family:" + FBE.fontCss(f[0])})); }); FBE.loadFonts();
   [["0.022","Huruf kecil"],["0.03","Huruf sedang"],["0.042","Huruf besar"],["0.06","Huruf judul"]].forEach(function(x){ txz.append(h("option", {value:x[0], text:x[1]})); }); [["#2d2250","Ungu tua"],["#c0392b","Merah"],["#1e6fd9","Biru"],["#1e8a4c","Hijau"],["#b36b00","Cokelat"],["#ffffff","Putih"]].forEach(function(x){ txc.append(h("option", {value:x[0], text:x[1]})); });
-  var txrow = h("div", {class:"dtx", hidden:true}, h("label", null, "Isi teks", txa), h("div", {class:"row", style:"justify-content:flex-start"}, txz, txc, h("label", {class:"dck"}, txb, " Latar putih")));
-  var addt = h("button", {type:"button", class:"btn alt sm", onclick:function(){ if(list.length >= 8){ toast("Maksimal 8 kotak per halaman."); return; } list.push({k:"tx", t:"Tulis penjelasan di sini", x:.08, y:.08, w:.6, h:.2, z:.03, c:"#2d2250", bg:0, f:0}); sel = list.length - 1; paint(); txa.focus(); txa.select(); }}, dic("plus", 16), h("span", {text:" Tambah teks"}));
-  function txSync(){ var o = list[sel]; if(!o || o.k !== "tx") return; o.t = txa.value; o.z = +txz.value; o.c = txc.value; o.bg = txb.checked ? 1 : 0; var bx = layer.children[sel]; if(bx){ var sp = bx.querySelector("span"); sp.textContent = o.t; sp.style.fontSize = o.z * 100 + "cqw"; sp.style.color = o.c; bx.classList.toggle("bgw", !!o.bg); } }
-  [txa, txz, txc, txb].forEach(function(e){ e.addEventListener("input", txSync); e.addEventListener("change", txSync); });
+  var txrow = h("div", {class:"dtx", hidden:true}, h("label", null, "Isi teks", txa), h("div", {class:"row", style:"justify-content:flex-start"}, txf, txz, txc, h("label", {class:"dck"}, txb, " Latar putih")));
+  var addt = h("button", {type:"button", class:"btn alt sm", onclick:function(){ if(list.length >= 8){ toast("Maksimal 8 kotak per halaman."); return; } list.push({k:"tx", t:"Tulis penjelasan di sini", x:.08, y:.08, w:.6, h:.2, z:.03, c:"#2d2250", bg:0, fn:"jakarta", f:0}); sel = list.length - 1; paint(); txa.focus(); txa.select(); }}, dic("plus", 16), h("span", {text:" Tambah teks"}));
+  function txSync(){ var o = list[sel]; if(!o || o.k !== "tx") return; o.t = txa.value; o.z = +txz.value; o.c = txc.value; o.fn = txf.value; o.bg = txb.checked ? 1 : 0; var bx = layer.children[sel]; if(bx){ var sp = bx.querySelector("span"); sp.textContent = o.t; sp.style.fontSize = o.z * 100 + "cqw"; sp.style.color = o.c; sp.style.fontFamily = FBE.fontCss(o.fn); bx.classList.toggle("bgw", !!o.bg); } }
+  [txa, txf, txz, txc, txb].forEach(function(e){ e.addEventListener("input", txSync); e.addEventListener("change", txSync); });
   var info = h("p", {class:"fine", style:"margin:0"}), tt = h("input", {type:"text", maxlength:"80", placeholder:"Label kotak (opsional)", "aria-label":"Label kotak"}), del = h("button", {type:"button", class:"btn alt sm", onclick:function(){ if(sel >= 0){ list.splice(sel, 1); sel = list.length ? 0 : -1; paint(); } }}, dic("hapus", 15), h("span", {text:" Hapus kotak ini"}));
   tt.addEventListener("input", function(){ if(sel < 0 || list[sel].k === "tx") return; list[sel].tt = tt.value; var lb = layer.children[sel]; if(lb) lb.querySelector("span").textContent = tt.value || list[sel].name; });
   var drag = null;
   function paint(){
     layer.textContent = "";
     list.forEach(function(o, i){
-      var b = h("div", {class:"dbb" + (o.k === "tx" ? " tx" + (o.bg ? " bgw" : "") : "") + (i === sel ? " on" : "") + (o.f ? " lock" : ""), tabindex:"0", style:"left:" + o.x * 100 + "%;top:" + o.y * 100 + "%;width:" + o.w * 100 + "%;height:" + o.h * 100 + "%"}, o.k === "tx" ? h("span", {class:"dtp", text:o.t, style:"font-size:" + o.z * 100 + "cqw;color:" + o.c}) : h("span", {text:o.tt || o.name}), o.f ? null : h("i", {class:"dbh", "aria-label":"Ubah ukuran"}));
+      var b = h("div", {class:"dbb" + (o.k === "tx" ? " tx" + (o.bg ? " bgw" : "") : "") + (i === sel ? " on" : "") + (o.f ? " lock" : ""), tabindex:"0", style:"left:" + o.x * 100 + "%;top:" + o.y * 100 + "%;width:" + o.w * 100 + "%;height:" + o.h * 100 + "%"}, o.k === "tx" ? h("span", {class:"dtp", text:o.t, style:"font-size:" + o.z * 100 + "cqw;color:" + o.c + ";font-family:" + FBE.fontCss(o.fn)}) : h("span", {text:o.tt || o.name}), o.f ? null : h("i", {class:"dbh", "aria-label":"Ubah ukuran"}));
       b.addEventListener("pointerdown", function(e){ sel = i; pSel(); var rc = host.getBoundingClientRect(); drag = {i:i, mode:e.target.classList.contains("dbh") ? "r" : "m", x:e.clientX, y:e.clientY, o:Object.assign({}, o), W:rc.width, H:rc.height}; b.setPointerCapture(e.pointerId); e.preventDefault(); });
       b.addEventListener("pointermove", function(e){ if(!drag || drag.i !== i || list[i].f) return; var dx = (e.clientX - drag.x) / drag.W, dy = (e.clientY - drag.y) / drag.H, o2 = list[i], s0 = drag.o;
         if(drag.mode === "m"){ o2.x = Math.max(0, Math.min(1 - o2.w, s0.x + dx)); o2.y = Math.max(0, Math.min(1 - o2.h, s0.y + dy)); } else { o2.w = Math.max(.08, Math.min(1 - o2.x, s0.w + dx)); o2.h = Math.max(.05, Math.min(1 - o2.y, s0.h + dy)); }
@@ -4457,7 +4476,7 @@ function dkBox(m, d, oi, changed){
     });
     pSel(); var o = list[sel]; info.textContent = list.length ? (o && o.f ? "Kotak ini bagian dari halaman interaktif dan tidak bisa digeser." : "Geser kotak dengan jari atau mouse. Tarik sudut kanan bawah untuk mengubah ukuran.") : "Belum ada kotak. Tambah teks penjelasan, atau tempel tautan di bawah lalu ketuk Tambah kotak.";
   }
-  function pSel(){ var o = list[sel], isT = !!o && o.k === "tx"; tt.disabled = !o || isT || !!(o && o.f); del.disabled = !o; tt.value = o && !isT ? o.tt || "" : ""; txrow.hidden = !isT; if(isT){ txa.value = o.t; txz.value = String(o.z); txc.value = o.c; txb.checked = !!o.bg; } [].forEach.call(layer.children, function(c, k){ c.classList.toggle("on", k === sel); }); }
+  function pSel(){ var o = list[sel], isT = !!o && o.k === "tx"; tt.disabled = !o || isT || !!(o && o.f); del.disabled = !o; tt.value = o && !isT ? o.tt || "" : ""; txrow.hidden = !isT; if(isT){ txa.value = o.t; txz.value = String(o.z); txc.value = o.c; txf.value = o.fn || "jakarta"; txb.checked = !!o.bg; } [].forEach.call(layer.children, function(c, k){ c.classList.toggle("on", k === sel); }); }
   var okb = h("button", {type:"button", class:"btn shim dkgo", text:"Simpan kotak", onclick:function(){ d.o[oi] = list.map(FBE.clean).filter(Boolean).map(function(o, i){ return Object.assign({}, o, {f:list[i] && list[i].f ? 1 : 0}); }); M.close(); changed(); }});
   M = dkModal("Teks dan kotak di halaman", "Teks tampil di halaman; video atau simulasi terbuka saat diketuk", [info, host, h("div", {class:"row", style:"justify-content:space-between"}, addt, tt, del), txrow, h("label", null, "Sumber", lf.chips), h("label", null, "Tautan", lf.inp), lf.msg, addb, h("div", {class:"row dstick"}, h("span", {class:"grow"}), h("button", {type:"button", class:"btn alt", text:"Batal", onclick:function(){ M.close(); }}), okb)], {wide:true, nofocus:true});
   paint();
