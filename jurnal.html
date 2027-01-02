@@ -173,6 +173,8 @@ body{margin:0;font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:var(
 .szr .tg{gap:2px}
 .tools{gap:6px 10px}
 .tg+.tg{padding-left:10px}
+.tools>.tg[data-l]{position:relative;padding:3px 8px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.55)}.tools>.tg[data-l]+.tg{border-left:1px solid var(--line);padding-left:8px}
+.tools>.tg[data-l]::after{content:attr(data-l);position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:8px;font-weight:700;line-height:1;letter-spacing:.09em;text-transform:uppercase;opacity:.5;pointer-events:none}
 .tb.ic{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:12px;border-color:transparent;background:transparent;transition:transform .15s,background .15s,box-shadow .15s,color .15s}
 .tb.ic:hover{background:var(--soft);transform:translateY(-1px)}
 .tb.ic:active{transform:scale(.9)}
@@ -3606,12 +3608,12 @@ function fillEd(){
   pens.addEventListener("wheel", function(e){ if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){ pens.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
   var penNav = function(d){ return h("button", {type:"button", class:"pa", title:d < 0 ? "Alat tulis sebelumnya" : "Alat tulis berikutnya", "aria-label":d < 0 ? "Alat tulis sebelumnya" : "Alat tulis berikutnya", onclick:function(){ pens.scrollBy({left:d * 100, behavior:"smooth"}); }}, icn(d < 0 ? "kiri" : "kanan")); };
   var tools = h("div", {class:"tools", role:"toolbar", "aria-label":"Alat tulis"},
-    h("div", {class:"tg pwg"}, penNav(-1), pens, penNav(1)),
-    h("div", {class:"tg"}, h("button", {type:"button", class:"tb szb", id:"bsz", title:"Ukuran alat tulis", "aria-label":"Ukuran alat tulis: buka pengatur ukuran", "aria-haspopup":"dialog", onclick:function(){ openSize(this); }}, h("span", {class:"dw"}, h("i")), h("b", {text:"3"}), h("em"))),
-    h("div", {class:"tg"}, tool("hapus", "Penghapus"), tool("pilih", "Pilih: lingkari coretan untuk memindah, mewarnai ulang, atau menghapus"), h("button", {type:"button", class:"tb ic", id:"bshape", "data-tool":"bentuk", "aria-pressed":"false", title:"Bentuk: garis, panah, kotak, oval", "aria-label":"Bentuk: garis, panah, kotak, oval", onclick:function(){ if(T.tool !== "bentuk") setTool("bentuk"); openShape(this); }}, icn("bentuk")), tool("teks", "Teks")),
-    h("div", {class:"tg"}, h("button", {type:"button", class:"cbtn", id:"bcol", title:"Warna dan ketebalan", "aria-label":"Palet warna dan ketebalan", "aria-haspopup":"dialog", style:"--c:" + curInk(), onclick:function(){ openPal(this); }}, h("i"))),
-    h("div", {class:"tg"}, ibtn("gambar", "Sisipkan gambar", function(){ pick.click(); }), pick, ibtn("tempel", "Tempel dari clipboard (Ctrl+V)", pasteBtn, {id:"bpaste"})),
-    h("div", {class:"tg", id:"fmtg", hidden:true},
+    h("div", {class:"tg pwg", "data-l":"Pena"}, penNav(-1), pens, penNav(1)),
+    h("div", {class:"tg", "data-l":"Ukuran"}, h("button", {type:"button", class:"tb szb", id:"bsz", title:"Ukuran alat tulis", "aria-label":"Ukuran alat tulis: buka pengatur ukuran", "aria-haspopup":"dialog", onclick:function(){ openSize(this); }}, h("span", {class:"dw"}, h("i")), h("b", {text:"3"}), h("em"))),
+    h("div", {class:"tg", "data-l":"Alat"}, tool("hapus", "Penghapus"), tool("pilih", "Pilih: lingkari coretan untuk memindah, mewarnai ulang, atau menghapus"), h("button", {type:"button", class:"tb ic", id:"bshape", "data-tool":"bentuk", "aria-pressed":"false", title:"Bentuk: garis, panah, kotak, oval", "aria-label":"Bentuk: garis, panah, kotak, oval", onclick:function(){ if(T.tool !== "bentuk") setTool("bentuk"); openShape(this); }}, icn("bentuk")), tool("teks", "Teks")),
+    h("div", {class:"tg", "data-l":"Warna"}, h("button", {type:"button", class:"cbtn", id:"bcol", title:"Warna dan ketebalan", "aria-label":"Palet warna dan ketebalan", "aria-haspopup":"dialog", style:"--c:" + curInk(), onclick:function(){ openPal(this); }}, h("i"))),
+    h("div", {class:"tg", "data-l":"Sisipkan"}, ibtn("gambar", "Sisipkan gambar", function(){ pick.click(); }), pick, ibtn("tempel", "Tempel dari clipboard (Ctrl+V)", pasteBtn, {id:"bpaste"})),
+    h("div", {class:"tg", id:"fmtg", "data-l":"Teks", hidden:true},
       fb("B", "Tebal", function(){ var t = textTarget(); applyProp("b", t && t.b ? 0 : 1); }, {id:"bb"}), fb("I", "Miring", function(){ var t = textTarget(); applyProp("i", t && t.i ? 0 : 1); }),
       fb("H1", "Judul besar", function(){ fmtLine("# "); }), fb("H2", "Judul sedang", function(){ fmtLine("## "); }), fb("•", "Daftar poin", function(){ fmtLine("• "); }), fb("☐", "Daftar centang", function(){ fmtLine("☐ "); }), fb("1.", "Daftar bernomor", function(){ fmtLine("1. "); }),
       h("select", {"aria-label":"Jenis huruf", onchange:function(){ T.font = this.value; applyProp("f", this.value); }}, [["tangan", "Tulisan tangan"], ["sans", "Sans"], ["serif", "Serif"]].map(function(o){ return h("option", {value:o[0], text:o[1], selected:o[0] === T.font}); })),
@@ -4184,14 +4186,14 @@ function dkDelFiles2(id, from, to){ var k = from; function nx(){ if(k >= to) ret
 var RDR = null;
 function dkReaderClass(){ if(!RDR){ var t = el("rdr-js"); RDR = new Function(t.textContent + "\n;return BookReader;")(); } return RDR; }
 function dkClose(){ var r = el("dkreader"); if(r){ if(r.__flush){ try { r.__flush(); } catch(e){} } if(r.__rd && r.__rd.destroy){ try { r.__rd.destroy(); } catch(e){} } r.remove(); } document.documentElement.style.overflow = ""; }
-function dkRead(m){
+function dkRead(m, page0){
   showBusy("Membuka buku…");
   return dkLoad(m).then(function(d){
     hideBusy(); dkClose();
     document.documentElement.style.overflow = "hidden";
     var host = h("div", {class:"reader", id:"dkreader"}); document.body.append(host);
-    var B = dkReaderClass();
-    host.__rd = B(host, {id:"dok-" + m.id, title:m.judul, cover:m.warna, hard:true, ratio:m.rasio, pages:d.p.map(function(){ return {text:""}; }), toc:[], motif:"ceplok", motifA:.12, state:{}, ann:d.n || {}, src:function(i){ return d.p[i]; }, textLoader:function(){ return Promise.resolve(d.t); }, onState:function(st){ d.n = st.ann || {}; host.__dirty = 1; clearTimeout(host.__tm); host.__tm = setTimeout(host.__flush, 900); }, onBack:dkClose, objects:function(i){ return (d.o && d.o[i] || []).map(FBE.clean).filter(Boolean); }, onEmbed:function(o, r, b){ FBE.inline(b, o, function(){ FBE.win(r, o); }); }});
+    var B = dkReaderClass(), cur = page0 || 0;
+    host.__rd = B(host, {id:"dok-" + m.id, title:m.judul, cover:m.warna, hard:true, ratio:m.rasio, pages:d.p.map(function(){ return {text:""}; }), toc:[], motif:"ceplok", motifA:.12, state:{page:page0 || 0}, ann:d.n || {}, src:function(i){ return d.p[i]; }, textLoader:function(){ return Promise.resolve(d.t); }, onInsert:function(){ dkInsertMenu(m, d, cur); }, onPages:function(){ dkPages(m, cur); }, onState:function(st){ cur = st.page || 0; d.n = st.ann || {}; host.__dirty = 1; clearTimeout(host.__tm); host.__tm = setTimeout(host.__flush, 900); }, onBack:dkClose, objects:function(i){ return (d.o && d.o[i] || []).map(FBE.clean).filter(Boolean); }, onEmbed:function(o, r, b){ FBE.inline(b, o, function(){ FBE.win(r, o); }); }});
     host.__flush = function(){
       clearTimeout(host.__tm); if(!host.__dirty) return; host.__dirty = 0; var a = d.n || {}, has = Object.keys(a).length;
       if(!has && !m.an) return;
@@ -4356,7 +4358,21 @@ function dkAtur(m){
     h("div", {class:"row"}, h("button", {type:"button", class:"btn alt", text:"Batal", onclick:function(){ M.close(); }}), h("button", {type:"submit", class:"btn shim dkgo", text:"Simpan"})));
   M = dkModal("Atur dokumen", m.sumber ? "Sumber: " + m.sumber : "", form);
 }
-function dkPages(m){
+/* menyimpan susunan halaman baru lalu membuka kembali pembaca di halaman tujuan */
+function dkApply(m, d, ord, ret){
+  while(d.o.length < d.p.length) d.o.push([]);
+  return dkRewrite(m, ord.map(function(i){ return d.p[i]; }), ord.map(function(i){ return d.t[i] || ""; }), ord.map(function(i){ return d.o[i] || []; }), ord).then(function(){ if(ret != null) dkRead(m, ret); });
+}
+/* tombol Sisipkan di pembaca: sama seperti di Portal, untuk pemilik dokumen */
+function dkInsertMenu(m, d, cur){
+  var M, all = d.p.map(function(_, i){ return i; });
+  M = dkModal("Sisipkan", m.judul, [
+    dkAct("pptx", "Teks, video, atau simulasi", "Tulis penjelasan di halaman ini, atau sematkan YouTube, PhET, GeoGebra, Canva, dan lainnya.", function(){ M.close(); dkBox(m, d, cur, function(){ dkRewrite(m, d.p, d.t, d.o).then(function(){ dkRead(m, cur); }); }); }),
+    dkAct("edit", "Halaman kosong", "Sesudah halaman ini; pilih jenis kertas, ukuran mengikuti halaman asli.", function(){ M.close(); dkBlankForm(m, d, all, function(o2){ dkApply(m, d, o2, Math.min(cur + 1, o2.length - 1)); }, cur); }),
+    dkAct("plus", "Kelola halaman", "Urutkan, hapus, dan atur kotak di tiap halaman.", function(){ M.close(); dkPages(m, cur); })
+  ]);
+}
+function dkPages(m, ret){
   showBusy("Membuka halaman…");
   dkLoad(m).then(function(d0){
     hideBusy();
@@ -4372,7 +4388,7 @@ function dkPages(m){
       save.disabled = !changed;
     };
     var chg = function(){ changed = true; paint(); };
-    save.onclick = function(){ M.close(); dkRewrite(m, ord.map(function(i){ return d.p[i]; }), ord.map(function(i){ return d.t[i] || ""; }), ord.map(function(i){ return d.o[i] || []; }), ord); };
+    save.onclick = function(){ M.close(); dkApply(m, d, ord, ret == null ? null : Math.min(ret, ord.length - 1)); };
     M = dkModal("Kelola halaman", m.judul, [h("p", {class:"fine", style:"margin:0", text:"Geser dengan panah, hapus dengan tong sampah. Halaman baru selalu seukuran halaman asli buku. Tombol + di kartu menambah teks penjelasan atau video. Perubahan baru berlaku setelah Simpan."}), h("div", {class:"row", style:"justify-content:flex-start"}, h("button", {type:"button", class:"btn alt sm", onclick:function(){ dkEmbedForm(m, d, ord, function(o2){ ord.splice.apply(ord, [0, ord.length].concat(o2)); chg(); }); }}, dic("pptx", 15), h("span", {text:" Tambah halaman interaktif"})), h("button", {type:"button", class:"btn alt sm", onclick:function(){ dkBlankForm(m, d, ord, function(o2){ ord.splice.apply(ord, [0, ord.length].concat(o2)); chg(); }); }}, dic("edit", 15), h("span", {text:" Halaman kosong"}))), grid, h("div", {class:"row dstick"}, info, h("span", {class:"grow"}), h("button", {type:"button", class:"btn alt", text:"Batal", onclick:function(){ M.close(); }}), save)], {wide:true, nofocus:true});
     paint();
   }).catch(function(e){ hideBusy(); toast(e.message); });
@@ -4426,9 +4442,9 @@ function dkEmbedForm(m, d, order, done){
     h("div", {class:"row"}, h("button", {type:"button", class:"btn alt", text:"Batal", onclick:function(){ M.close(); }}), h("button", {type:"submit", class:"btn shim dkgo", text:"Tambahkan halaman"})));
   M = dkModal("Tambah halaman interaktif", m.judul, form);
 }
-function dkBlankForm(m, d, order, done){
+function dkBlankForm(m, d, order, done, defPos){
   var M, ks = h("select", {"aria-label":"Jenis kertas"}); FBE.PAPERS.forEach(function(x){ ks.append(h("option", {value:x[0], text:x[1]})); });
-  var pos = h("select", {"aria-label":"Letak halaman"}); pos.append(h("option", {value:"0", text:"Di awal buku"})); order.forEach(function(oi, i){ pos.append(h("option", {value:String(i + 1), text:"Setelah halaman " + (i + 1), selected:i === order.length - 1})); });
+  var pos = h("select", {"aria-label":"Letak halaman"}); pos.append(h("option", {value:"0", text:"Di awal buku"})); order.forEach(function(oi, i){ pos.append(h("option", {value:String(i + 1), text:"Setelah halaman " + (i + 1), selected:i === (defPos == null ? order.length - 1 : defPos)})); });
   var pv = h("div", {class:"dbx", style:"width:min(100%,200px)"}), pi = h("img", {alt:"Contoh kertas", draggable:false}); pv.append(pi);
   var show = function(){ dkAr(d, m).then(function(ar){ pv.style.setProperty("--ar", ar); pi.src = dkBlank(ar, ks.value); }); }; ks.onchange = show; show();
   var form = h("form", {class:"dform", onsubmit:function(e){ e.preventDefault(); var pvn = +pos.value, k = ks.value; dkAr(d, m).then(function(ar){ var ni = d.p.length; d.p.push(dkBlank(ar, k)); d.t.push(""); d.o.push([]); var o2 = order.slice(); o2.splice(pvn, 0, ni); M.close(); done(o2); }); }},
